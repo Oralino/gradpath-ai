@@ -116,8 +116,8 @@ Solo project, so the realistic risks are a phished account or a leaked key.
 
 ### Browser relay (T-029 step 2, `providers/relay.py`, `api/relay.py`)
 For local models the visitor's browser is the model: each model call in a relay run is a prompt
-the browser polls for, runs on Ollama, llama.cpp (LM Studio's client is kept, not offered) or
-transformers.js and answers.
+the browser polls for, runs on Ollama or llama.cpp (LM Studio's client is kept, not offered)
+and answers. (A browser model, transformers.js, was tested and dropped in T-029 step 4.)
 
 | Threat | Status | Defence |
 |---|---|---|

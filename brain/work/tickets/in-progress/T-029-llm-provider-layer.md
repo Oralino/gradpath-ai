@@ -91,6 +91,17 @@ the start command with `--cors-origins <site>` and warns that the default `*` le
 use the model. Known limit (review): two models in different folders with the same file name
 show the same label; it matters only for a server listing several models.
 
+Step 4 change (owner, 2026-11-28): **transformers.js is dropped** after a test build (results in
+Verification: neither a 1B nor a 3B model got one reply past the server's checks). Which providers
+each section accepts (owner): Plan, a Claude API key or a local model (Ollama, llama.cpp) of at
+least 8B; Ask and Analyse a job, the API or a local model. The test build's two packages
+(`@huggingface/transformers` and `-structured-output` 4.3.2) and its dev page were removed, not
+committed. Rejected: tuning the shared relay prompts for 1-3B models (a short example of the
+reply's shape); the 3B's Ask came close without the schema, but it would change prompts every
+provider uses for a model that still might not pass. Still to build: the per-section gate
+(frontend and `api/relay.py`) and the 8B check (block when the size is known to be under 8B,
+warn when unknown; Ollama `/api/tags` gives `details.parameter_size`).
+
 Design notes still to settle while building:
 - Search stays on Voyage: the index is `voyage-4`, so a local embedding model can't query it.
 - Visitors must allow the site's origin in Ollama (`OLLAMA_ORIGINS`) and turn on CORS in LM
@@ -215,3 +226,19 @@ Design notes still to settle while building:
     largest prompt 4,611 tokens, longest reply 1,808 tokens. So these calls fit a 16k context with
     thinking off: the LM Studio failure was probably not a context cut-off; its hidden reasoning
     pass is the likelier cause (not verified).
+- Step 4, transformers.js test build (2026-11-28, dropped afterwards): a throwaway dev page ran
+  real Ask and Analyse relay runs (sample inputs, local API, site :3001) on a WebGPU Web Worker,
+  transformers.js 4.3.2, with and without `StructuredOutputProcessor` (JSON schema). WebGPU,
+  Turbopack's worker bundling, download progress and the model cache worked (reload 4 s instead
+  of 16-37 s); Stop ended a generation about 4 s after the click. Qwen2.5-1.5B produced garbage
+  (q4f16) or ran out of wasm memory (q4) on this GPU. Each failed run below includes the server's
+  one retry.
+  - Llama-3.2-1B q4f16 (1.1 GB): schema on, Ask's routing prompt 182 s and its retry past the
+    420 s reply limit (stopped); Analyse 109 s and 181 s, rejected. Schema off, 3-9 s per prompt,
+    rejected (wrong shape).
+  - Llama-3.2-3B q4f16 (2.4 GB, loaded in 37 s): Analyse schema on 130 s and 174 s, rejected (a
+    requirement object repeated keys, one as `"skill "`); schema off 6 s and 32 s, rejected
+    (fenced JSON with wrong fields). Ask schema off: whole run 9 s, routing passed on its retry,
+    the answer's retry was JSON but still rejected.
+  - So with the schema the first token came in under 2 s but replies took 20-40 times longer, and
+    the replies still weren't schema-valid; without it, 1-3B models can't produce the structure.

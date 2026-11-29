@@ -1,7 +1,7 @@
 """Browser relay chat model: model calls answered by the visitor's browser (T-029 step 2).
 
-The deployed API can't reach a visitor's `localhost` (Ollama, LM Studio), and transformers.js
-runs only in a browser. So for those providers each model call in a run becomes a prompt in the
+The deployed API can't reach a visitor's `localhost` (Ollama, llama.cpp, LM Studio). So for those
+providers each model call in a run becomes a prompt in the
 run's `RelayChannel`: the node's thread waits, the browser polls the run (`api/relay.py`), runs
 the prompt on its local model and posts the reply, and the node goes on with it. The workflow,
 router and RAG chain don't change: they receive a `BrowserRelayChatModel` like any chat model.
@@ -80,7 +80,7 @@ class RelayMessage(BaseModel):
 
 class RelayPrompt(BaseModel):
     """What the browser receives for one model call (OpenAI-style messages, which Ollama,
-    LM Studio and transformers.js chat templates all accept). `json_schema` is set for
+    llama.cpp and LM Studio all accept). `json_schema` is set for
     structured steps; `tier` picks the visitor's fast or smart model."""
 
     model_config = ConfigDict(populate_by_name=True)

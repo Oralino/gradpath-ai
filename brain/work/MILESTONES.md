@@ -319,15 +319,16 @@ passcode it shows what demo shows; with it and their own key, visitors use the f
 *Ticket: `tickets/in-progress/T-029-llm-provider-layer.md` · branch `feat/t-029-provider-layer`*
 
 **Goal:** visitors pick how answers are generated: their own Claude key, a local Ollama or LM
-Studio server, or an open model in the browser (transformers.js). The LangGraph workflow does not
+Studio server, or an open model in the browser (transformers.js; tested in step 4 and dropped:
+small browser models couldn't produce valid replies). The LangGraph workflow does not
 change; it only receives a chat model.
 
 | Step | Status | What we built | Why | Result |
 |---|---|---|---|---|
 | 1. Ollama and LM Studio on the server (local mode) | ✅ | `LLM_PROVIDER=ollama` (`ChatOllama`) and `lmstudio` (`ChatOpenAI` at LM Studio), JSON-schema structured output, libraries kept out of the API image | Free runs and evals on the owner's PC; the base for the relay | Smoke runs: `llama3.1:8b` through Ollama and `qwen2.5-7b-instruct` through LM Studio; plain and structured replies work |
 | 2. Browser relay | ✅ | `BrowserRelayChatModel` and `RelayChannel`; `/api/relay/runs` (start, poll, reply, stop) for Ask, Job and Plan; sign-in gate, one run per user, bounded waits | The server can't reach a visitor's `localhost`, so the browser answers the run's model calls | A full plan through the relay on Ollama (`llama3.1:8b`, a script as the browser): complete in 242 s |
-| 3. Provider picker + browser clients | ⏳ | | | |
-| 4. transformers.js in a Web Worker | ⏳ | | | |
+| 3. Provider picker + browser clients | ✅ | A pop-up picker (Claude key, Ollama, llama.cpp; LM Studio kept but hidden) and browser clients for each local server, this computer only | Visitors on the site use their own local model | Real Plans through the page: Ollama, and llama.cpp on Qwen2.5-7B and Qwen3.8-27B |
+| 4. transformers.js in a Web Worker | ❌ dropped | A throwaway test page (not committed) | Check whether a browser model could answer Ask and Analyse | Llama-3.2 1B and 3B: no reply passed the server's checks; with the JSON schema enforced, replies took 20-40 times longer and still failed |
 | 5. Deployed-site checks, docs, PR | ⏳ | | | |
 
 ## Milestones 4–8: what's next

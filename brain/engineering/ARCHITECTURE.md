@@ -118,7 +118,7 @@ llama-server names a model by its file's full path, so the page shows only the f
 (`modelLabel`) and sends the full name; names stay in the browser (never sent to GradPath).
 
 **Browser relay (T-029 step 2):** for a visitor's own local model the server can't call it
-(Render can't reach their `localhost`; transformers.js runs only in a browser), so the browser
+(Render can't reach their `localhost`), so the browser
 answers the run's model calls. `get_chat_model(tier, relay=channel)` returns a
 `BrowserRelayChatModel` (`providers/relay.py`); its `invoke` puts the prompt (OpenAI-style
 messages, the tier, and for structured steps the JSON schema) in the run's `RelayChannel` and the

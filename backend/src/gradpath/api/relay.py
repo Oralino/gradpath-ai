@@ -3,9 +3,9 @@
 `POST /api/relay/runs` starts a background run whose model calls are relayed to the browser
 (`providers/relay.py`); `GET /api/relay/runs/{id}` reports its progress plus the prompts waiting
 for an answer; `POST /api/relay/runs/{id}/replies` delivers the browser's answer to one prompt.
-The browser polls about once a second, runs each prompt on Ollama, LM Studio or transformers.js
-and posts the reply. Every relay request is a background run (owner decision), so no request
-waits on a model and Vercel's 120 s proxy limit never applies.
+The browser polls about once a second, runs each prompt on Ollama or llama.cpp (LM Studio's
+client is kept, not offered) and posts the reply. Every relay request is a background run
+(owner decision), so no request waits on a model and Vercel's 120 s proxy limit never applies.
 
 Client rule: keep polling while the local model works. A run whose browser goes
 RELAY_IDLE_TIMEOUT_S (90 s) without a poll or reply is treated as a closed tab and stopped, and
