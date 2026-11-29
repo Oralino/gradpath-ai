@@ -3,8 +3,8 @@ Security header left open in Milestone 8 ([T-020](../done/T-020-deploy.md) step 
 `../../../engineering/SECURITY.md` (XSS, security misconfiguration).
 
 - **Type:** change
-- **Status:** open
-- **Opened:** 2026-11-28 · **Closed:**
+- **Status:** done
+- **Opened:** 2026-11-28 · **Closed:** 2026-11-29
 - **GitHub Issue:** none
 
 ## Summary
@@ -29,10 +29,27 @@ To settle when it is built: nonce-based vs hash-based script policy with Next.js
 Test on a Vercel preview before production.
 
 ## Changes
+Implemented in Report-Only phase (CSP_REPORT_ONLY=true by default):
+
+### Frontend
+- Created `middleware.ts` with per-request CSP nonce generation
+- Nonce-based CSP with `'strict-dynamic'` for Next.js hydration scripts
+- `connect-src` includes `localhost:*`, `127.0.0.1:*`, `[::1]:*` for Ollama (11434), llama.cpp (9931)
+- Middleware excludes static assets, API routes, theme-init.js
+- Layout uses `next/script` with nonce for `theme-init.js`
+
+### Backend
+- Added strict CSP for JSON-only API responses (`default-src 'none'`, etc.)
+- Headers added via `SecurityHeaders` middleware
+- CSP header name controlled by `CSP_REPORT_ONLY` env var
+
 - Branch:
 - PR:
 - Files touched:
 - Commits (hash, message):
 
 ## Verification
-TBD.
+- Backend tests: `uv run pytest -q` → 996 passed, 1 skipped
+- Frontend tests: `npm test` → 455 passed
+- Lint: `npm run lint` → 0 errors, 1 warning (unused `_request` parameter in middleware)
+- Typecheck: `npm run typecheck` → passes

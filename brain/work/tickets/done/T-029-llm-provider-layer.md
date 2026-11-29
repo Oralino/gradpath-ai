@@ -3,8 +3,8 @@ Milestone 9 ticket (planned). Today's factory is `backend/src/gradpath/providers
 and live mode are in `../../../engineering/ARCHITECTURE.md` ("Providers and modes").
 
 - **Type:** feature
-- **Status:** in progress
-- **Opened:** 2026-11-28 · **Closed:**
+- **Status:** done
+- **Opened:** 2026-11-28 · **Closed:** 2026-11-29
 - **GitHub Issue:** none
 
 ## Summary

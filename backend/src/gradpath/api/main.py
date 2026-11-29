@@ -346,16 +346,44 @@ OPEN_ROUTES = {("GET", "/api/health")}
 # Browser protections on every API reply (T-020 step 5, SECURITY.md); the site sets the same three
 # on its pages (frontend/next.config.ts). Its headers() can't reach replies the site forwards from
 # here, so the API adds them itself; Vercel passes them through.
+# Content-Security-Policy (T-030): API responses are JSON only, no inline scripts/styles. The
+# frontend's CSP allows connect-src to localhost:* for local models; the API doesn't need that.
+# Report-Only phase first (CSP_REPORT_ONLY=true by default).
 SECURITY_HEADERS = [
     (b"x-frame-options", b"DENY"),
     (b"x-content-type-options", b"nosniff"),
     (b"referrer-policy", b"strict-origin-when-cross-origin"),
 ]
 
+# CSP for API responses (JSON only): no scripts, styles, frames, objects. Connect-src is not
+# needed because the API doesn't make external connections from the browser. The frontend's
+# CSP handles the local model connections. This CSP is strict and applies to all API replies.
+CSP_DIRECTIVES = "; ".join([
+    "default-src 'none'",
+    "script-src 'none'",
+    "style-src 'none'",
+    "img-src 'none'",
+    "font-src 'none'",
+    "connect-src 'none'",
+    "frame-src 'none'",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'none'",
+    "frame-ancestors 'none'",
+])
+
+# Header key: Content-Security-Policy-Report-Only during preview, Content-Security-Policy after
+import os
+CSP_HEADER_KEY = (
+    b"content-security-policy"
+    if os.environ.get("CSP_REPORT_ONLY", "true").lower() == "false"
+    else b"content-security-policy-report-only"
+)
+
 
 class SecurityHeaders:
-    """Add SECURITY_HEADERS to every HTTP response that doesn't already set them, including the
-    guards' own 403/413 replies (added by `create_app` outermost). Raw ASGI, like the guards."""
+    """Add SECURITY_HEADERS and CSP to every HTTP response that doesn't already set them,
+    including the guards' own 403/413 replies (added by `create_app` outermost). Raw ASGI, like the guards."""
 
     def __init__(self, app) -> None:
         self.app = app
@@ -369,6 +397,9 @@ class SecurityHeaders:
             if message["type"] == "http.response.start":
                 present = {k.lower() for k, _ in message.get("headers") or []}
                 extra = [(k, v) for k, v in SECURITY_HEADERS if k not in present]
+                # Add CSP header if not already present
+                if CSP_HEADER_KEY not in present:
+                    extra.append((CSP_HEADER_KEY, CSP_DIRECTIVES.encode()))
                 message = {**message, "headers": [*(message.get("headers") or []), *extra]}
             await send(message)
 
