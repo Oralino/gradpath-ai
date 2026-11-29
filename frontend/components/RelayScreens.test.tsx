@@ -211,6 +211,43 @@ describe("Plan", () => {
     neverLegacy(fn);
   });
 
+  const usePlanInputs = () => {
+    fireEvent.click(screen.getByRole("button", { name: "Use the sample posting" }));
+    fireEvent.click(screen.getByRole("button", { name: "Use the sample profile (fictional)" }));
+  };
+
+  test("a model the server reports as under 7B can't build a plan, and the page says why", () => {
+    const fn = relayServer(() => status({ kind: "plan" }));
+    setConnection("ollama", "http://localhost:11434", ["llama3.2:3b"], new Map([["llama3.2:3b", 3.2]]));
+    confirmLocal("ollama");
+    live(<PlanView />);
+    usePlanInputs();
+    const build = screen.getByRole("button", { name: "Build plan" }) as HTMLButtonElement;
+    expect(build.disabled).toBe(true);
+    expect(
+      screen.getByText("Plan needs a model of 7B or larger, and llama3.2:3b is 3.2B. Change the model or use a Claude key."),
+    ).toBeTruthy();
+    fireEvent.click(build);
+    expect(calls(fn)).not.toContain("/api/relay/runs");
+  });
+
+  test("a 7B-or-larger model builds a plan with no size note; an unreported size builds with a note", async () => {
+    setConnection("ollama", "http://localhost:11434", ["llama3.1:8b"], new Map([["llama3.1:8b", 8]]));
+    confirmLocal("ollama");
+    const { unmount } = live(<PlanView />);
+    usePlanInputs();
+    expect((screen.getByRole("button", { name: "Build plan" }) as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.queryByText(/didn't report the model's size/)).toBeNull();
+    unmount();
+    setConnection("ollama", "http://localhost:11434", ["llama3.1:8b"]);
+    confirmLocal("ollama");
+    live(<PlanView />);
+    usePlanInputs();
+    expect((screen.getByRole("button", { name: "Build plan" }) as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.getByText(/Your model server didn't report the model's size\. Plan works best with 7B or larger\./)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Build plan" }).getAttribute("aria-describedby")).toBe("build-size-note");
+  });
+
   test("the working view lists the stages and the step the model is on", async () => {
     relayServer(() =>
       status({

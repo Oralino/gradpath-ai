@@ -23,6 +23,7 @@ import {
   PICKER_SERVERS,
   SERVER_NAMES,
   shortAddress,
+  sizeLabel,
   type LocalServer,
 } from "@/lib/localModels";
 import {
@@ -51,7 +52,8 @@ const SELECT =
 const ROW =
   "flex items-start gap-3 rounded-md border border-rule bg-surface p-3 hover:border-line has-checked:border-ink";
 const CODE = "break-words rounded-sm bg-sunken px-1 font-mono text-small";
-const SIZE_HINT = "A model of 7B or larger is recommended: smaller ones often return replies GradPath can't read.";
+const SIZE_HINT =
+  "Plan needs a model of 7B or larger. Ask and Analyse work with any, but smaller models often return replies GradPath can't read.";
 const PRIVACY =
   "Your posting and profile go from this page to your own server and to GradPath's server, which runs search and the workflow. Your model's replies go to GradPath's server, which checks them. Search still uses GradPath's source index.";
 
@@ -191,7 +193,14 @@ export function ProviderPicker({ mode, firstLine }: { mode: "live" | "local"; fi
     try {
       const models = await listModels(server, checked.base, controller.signal);
       if (controller.signal.aborted) return;
-      setConnection(server, checked.base, models);
+      const sizes = new Map<string, number>();
+      for (const m of models) if (m.sizeB !== null) sizes.set(m.name, m.sizeB);
+      setConnection(
+        server,
+        checked.base,
+        models.map((m) => m.name),
+        sizes,
+      );
     } catch (caught) {
       if (controller.signal.aborted) return;
       const kind = caught instanceof LocalModelError ? caught.kind : "unreachable";
@@ -479,6 +488,7 @@ export function ProviderPicker({ mode, firstLine }: { mode: "live" | "local"; fi
                     label="Model"
                     value={draft.fast}
                     models={draft.models}
+                    sizes={draft.sizes}
                     help={SIZE_HINT}
                     onChange={(v) => {
                       setModel(server, "fast", v);
@@ -492,6 +502,7 @@ export function ProviderPicker({ mode, firstLine }: { mode: "live" | "local"; fi
                       label="Fast model"
                       value={draft.fast}
                       models={draft.models}
+                    sizes={draft.sizes}
                       help="Reads the request and the posting."
                       onChange={(v) => setModel(server, "fast", v)}
                     />
@@ -500,6 +511,7 @@ export function ProviderPicker({ mode, firstLine }: { mode: "live" | "local"; fi
                       label="Smart model"
                       value={draft.smart}
                       models={draft.models}
+                    sizes={draft.sizes}
                       help="Writes and checks the plan."
                       onChange={(v) => setModel(server, "smart", v)}
                     />
@@ -613,12 +625,14 @@ function checkedBase(address: string): string {
   return checked.ok ? checked.base : address;
 }
 
-// One model menu with its help text, linked by aria-describedby (DESIGN.md, "After connect").
+// One model menu with its help text, linked by aria-describedby (DESIGN.md, "After connect"); a model
+// whose size the server reported shows it after the name ("llama3.1:8b (8B)").
 function ModelSelect({
   id,
   label,
   value,
   models,
+  sizes,
   help,
   onChange,
 }: {
@@ -626,6 +640,7 @@ function ModelSelect({
   label: string;
   value: string;
   models: string[];
+  sizes: ReadonlyMap<string, number>;
   help: string;
   onChange: (value: string) => void;
 }) {
@@ -641,11 +656,14 @@ function ModelSelect({
         aria-describedby={`${id}-help`}
         className={SELECT}
       >
-        {models.map((m) => (
-          <option key={m} value={m}>
-            {modelLabel(m)}
-          </option>
-        ))}
+        {models.map((m) => {
+          const size = sizes.get(m);
+          return (
+            <option key={m} value={m}>
+              {size === undefined ? modelLabel(m) : `${modelLabel(m)} (${sizeLabel(size)})`}
+            </option>
+          );
+        })}
       </select>
       <p id={`${id}-help`} className="text-meta text-ink-muted">
         {help}

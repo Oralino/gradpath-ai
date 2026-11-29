@@ -47,8 +47,8 @@ function openOllama() {
   fireEvent.click(radio(/Ollama on this computer/));
 }
 
-async function connect(models = ["llama3.1:8b", "qwen2.5:14b"]) {
-  listModels.mockResolvedValueOnce(models);
+async function connect(models: (string | { name: string; sizeB: number | null })[] = ["llama3.1:8b", "qwen2.5:14b"]) {
+  listModels.mockResolvedValueOnce(models.map((m) => (typeof m === "string" ? { name: m, sizeB: null } : m)));
   fireEvent.click(connectButton());
   await waitFor(() => expect(connectButton().disabled).toBe(false));
 }
@@ -180,8 +180,16 @@ describe("Connect", () => {
     const select = screen.getByLabelText("Model") as HTMLSelectElement;
     expect(Array.from(select.options).map((o) => o.value)).toEqual(["llama3.1:8b", "qwen2.5:14b"]);
     expect(select.value).toBe("llama3.1:8b");
-    expect(screen.getByText(/A model of 7B or larger is recommended/)).toBeTruthy();
+    expect(screen.getByText(/Plan needs a model of 7B or larger\. Ask and Analyse work with any/)).toBeTruthy();
     expect(document.activeElement).toBe(connectButton());
+  });
+
+  test("a size the server reports shows after the name; the value stays the name", async () => {
+    openOllama();
+    await connect([{ name: "llama3.1:8b", sizeB: 8 }, { name: "qwen2.5:0.5b", sizeB: 0.494 }, "plain"]);
+    const select = screen.getByLabelText("Model") as HTMLSelectElement;
+    expect(Array.from(select.options).map((o) => o.textContent)).toEqual(["llama3.1:8b (8B)", "qwen2.5:0.5b (0.5B)", "plain"]);
+    expect(Array.from(select.options).map((o) => o.value)).toEqual(["llama3.1:8b", "qwen2.5:0.5b", "plain"]);
   });
 
   test("while it waits: Connecting..., the Chrome hint and a Cancel that stops only the connect", async () => {

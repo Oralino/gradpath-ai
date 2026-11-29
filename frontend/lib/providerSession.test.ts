@@ -6,6 +6,7 @@ import {
   confirmLocal,
   forget,
   openDialog,
+  planModelCheck,
   relayModels,
   resetProviderForTests,
   setAddress,
@@ -118,6 +119,47 @@ describe("remember and forget", () => {
     expect(capped.address).toBe("http://localhost:11434");
     expect(capped.fast).toBe("");
     expect(capped.smart).toBe("ok");
+  });
+});
+
+describe("planModelCheck (Plan needs 7B and up)", () => {
+  const sizes = new Map([
+    ["big", 27.3],
+    ["seven", 7],
+    ["small", 3.2],
+  ]);
+  const confirmWith = (fast: string, smart: string) => {
+    setConnection("ollama", "http://localhost:11434", ["big", "seven", "small", "unsized"], sizes);
+    setOneModel(fast === smart);
+    setModel("ollama", "fast", fast);
+    setModel("ollama", "smart", smart);
+    confirmLocal("ollama");
+    return planModelCheck(state().active);
+  };
+
+  test("Claude or nothing confirmed is ok", () => {
+    expect(planModelCheck(null)).toEqual({ kind: "ok" });
+    confirmClaude();
+    expect(planModelCheck(state().active)).toEqual({ kind: "ok" });
+  });
+
+  test("7B and larger is ok, under 7B is small, a missing size is unknown", () => {
+    expect(confirmWith("big", "big")).toEqual({ kind: "ok" });
+    expect(confirmWith("seven", "seven")).toEqual({ kind: "ok" });
+    expect(confirmWith("small", "small")).toEqual({ kind: "small", name: "small", sizeB: 3.2 });
+    expect(confirmWith("unsized", "unsized")).toEqual({ kind: "unknown" });
+  });
+
+  test("with two models either one can block; small wins over unknown", () => {
+    expect(confirmWith("small", "big")).toEqual({ kind: "small", name: "small", sizeB: 3.2 });
+    expect(confirmWith("big", "small")).toEqual({ kind: "small", name: "small", sizeB: 3.2 });
+    expect(confirmWith("unsized", "small")).toEqual({ kind: "small", name: "small", sizeB: 3.2 });
+    expect(confirmWith("big", "unsized")).toEqual({ kind: "unknown" });
+  });
+
+  test("sizes are never remembered on this device", () => {
+    confirmWith("big", "big");
+    expect(window.localStorage.getItem(STORAGE_KEY)).not.toContain("27.3");
   });
 });
 

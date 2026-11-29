@@ -8,8 +8,13 @@ import {
   MAX_NAME,
   modelLabel,
   OLLAMA_NUM_CTX,
+  parseSizeB,
   shortAddress,
+  sizeLabel,
+  type ListedModel,
 } from "@/lib/localModels";
+
+const names = (models: ListedModel[]) => models.map((m) => m.name);
 
 function jsonResponse(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -82,7 +87,7 @@ describe("listModels", () => {
     const fetchMock = stubFetch(async () =>
       jsonResponse(200, { models: [{ name: "llama3.1:8b", model: "llama3.1:8b" }, { name: "qwen38-27b" }] }),
     );
-    expect(await listModels("ollama", "http://localhost:11434")).toEqual(["llama3.1:8b", "qwen38-27b"]);
+    expect(names(await listModels("ollama", "http://localhost:11434"))).toEqual(["llama3.1:8b", "qwen38-27b"]);
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("http://localhost:11434/api/tags");
     expect(init.credentials).toBe("omit");
@@ -93,16 +98,16 @@ describe("listModels", () => {
     stubFetch(async () =>
       jsonResponse(200, { data: [{ id: "qwen2.5-7b-instruct" }, { id: "text-embedding-nomic-embed-text-v1.5" }] }),
     );
-    expect(await listModels("lmstudio", "http://localhost:1235/v1")).toEqual(["qwen2.5-7b-instruct"]);
+    expect(names(await listModels("lmstudio", "http://localhost:1235/v1"))).toEqual(["qwen2.5-7b-instruct"]);
     stubFetch(async () => jsonResponse(200, { models: [{ name: "nomic-embed-text:latest" }, { name: "llama3.1:8b" }] }));
-    expect(await listModels("ollama", "http://localhost:11434")).toEqual(["llama3.1:8b"]);
+    expect(names(await listModels("ollama", "http://localhost:11434"))).toEqual(["llama3.1:8b"]);
     stubFetch(async () => jsonResponse(200, { models: [{ name: "embedded-systems-7b" }] }));
-    expect(await listModels("ollama", "http://localhost:11434")).toEqual(["embedded-systems-7b"]);
+    expect(names(await listModels("ollama", "http://localhost:11434"))).toEqual(["embedded-systems-7b"]);
   });
 
   test("LM Studio reads /v1/models ids", async () => {
     const fetchMock = stubFetch(async () => jsonResponse(200, { data: [{ id: "qwen2.5-7b-instruct" }], object: "list" }));
-    expect(await listModels("lmstudio", "http://localhost:1235/v1")).toEqual(["qwen2.5-7b-instruct"]);
+    expect(names(await listModels("lmstudio", "http://localhost:1235/v1"))).toEqual(["qwen2.5-7b-instruct"]);
     expect(fetchMock.mock.calls[0][0]).toBe("http://localhost:1235/v1/models");
   });
 
@@ -111,7 +116,7 @@ describe("listModels", () => {
     const fetchMock = stubFetch(async () =>
       jsonResponse(200, { object: "list", data: [{ id: path, object: "model" }], models: [{ name: path }] }),
     );
-    expect(await listModels("llamacpp", "http://localhost:9931/v1")).toEqual([path]);
+    expect(names(await listModels("llamacpp", "http://localhost:9931/v1"))).toEqual([path]);
     expect(fetchMock.mock.calls[0][0]).toBe("http://localhost:9931/v1/models");
   });
 
@@ -122,9 +127,42 @@ describe("listModels", () => {
     expect(modelLabel("llama3.1:8b")).toBe("llama3.1:8b");
   });
 
+  test("sizes: Ollama's details.parameter_size, llama-server's meta.n_params, else null", async () => {
+    stubFetch(async () =>
+      jsonResponse(200, {
+        models: [
+          { name: "llama3.1:8b", details: { parameter_size: "8.0B" } },
+          { name: "qwen2.5:0.5b", details: { parameter_size: "494.03M" } },
+          { name: "odd", details: { parameter_size: "huge" } },
+          { name: "none" },
+        ],
+      }),
+    );
+    const ollama = await listModels("ollama", "http://localhost:11434");
+    expect(names(ollama)).toEqual(["llama3.1:8b", "qwen2.5:0.5b", "odd", "none"]);
+    expect(ollama.map((m) => m.sizeB)).toEqual([8, expect.closeTo(0.49403, 6), null, null]);
+    stubFetch(async () =>
+      jsonResponse(200, { data: [{ id: "a.gguf", meta: { n_params: 7_615_616_512 } }, { id: "b.gguf", meta: {} }] }),
+    );
+    const llamacpp = await listModels("llamacpp", "http://localhost:9931/v1");
+    expect(llamacpp.map((m) => m.sizeB)).toEqual([expect.closeTo(7.615616512, 6), null]);
+  });
+
+  test("parseSizeB bounds what a server reports; sizeLabel rounds to one decimal", () => {
+    expect(parseSizeB("27.3B")).toBe(27.3);
+    expect(parseSizeB(" 7b ")).toBe(7);
+    expect(parseSizeB("7.6156B")).toBe(7.6156);
+    expect(parseSizeB("1.2T")).toBe(1200);
+    for (const bad of ["", "8", "-8B", "8.0 GB", "1e9B", "9999999B", "9999B", 0, -5, Number.NaN, Infinity, null, {}, "8.0B extra"]) {
+      expect(parseSizeB(bad)).toBeNull();
+    }
+    expect(sizeLabel(8)).toBe("8B");
+    expect(sizeLabel(7.615616512)).toBe("7.6B");
+  });
+
   test("an empty list means connected with no models", async () => {
     stubFetch(async () => jsonResponse(200, { models: [] }));
-    expect(await listModels("ollama", "http://localhost:11434")).toEqual([]);
+    expect(names(await listModels("ollama", "http://localhost:11434"))).toEqual([]);
   });
 
   test("skips bad entries, de-duplicates and caps the list", async () => {
@@ -132,7 +170,7 @@ describe("listModels", () => {
     for (let i = 0; i < MAX_MODELS + 10; i += 1) models.push({ name: `m${i}` });
     stubFetch(async () => jsonResponse(200, { models }));
     const listed = await listModels("ollama", "http://localhost:11434");
-    expect(listed[0]).toBe("a");
+    expect(listed[0]).toEqual({ name: "a", sizeB: null });
     expect(listed).toHaveLength(MAX_MODELS);
   });
 

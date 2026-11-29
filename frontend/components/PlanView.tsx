@@ -22,7 +22,8 @@ import { PlanResult } from "@/components/PlanResult";
 import { PLAN_STATUS } from "@/lib/plan";
 import { charCount } from "@/lib/charCount";
 import { useLiveSession } from "@/lib/liveSession";
-import { openDialog } from "@/lib/providerSession";
+import { modelLabel, PLAN_MIN_B, sizeLabel } from "@/lib/localModels";
+import { openDialog, planModelCheck, useProviderSession } from "@/lib/providerSession";
 import { useProviderRoute } from "@/lib/useProviderRoute";
 import { useRelayRun } from "@/lib/useRelayRun";
 import { loadProfile } from "@/lib/profileStore";
@@ -130,11 +131,13 @@ function hasStoredRun(): boolean {
 const EXPIRED_LIVE = "That run belongs to another key or has expired.";
 
 // With a model on the visitor's computer confirmed, "Build plan" starts a relay run (useRelayRun,
-// in memory only: a reload stops it) instead of a background run on the server's own model.
+// in memory only: a reload stops it) instead of a background run on the server's own model. A
+// model the server reports as under PLAN_MIN_B can't build a plan (owner decision; browser only).
 export function PlanView() {
   const info = useServerInfo();
   const session = useLiveSession();
   const setup = useProviderRoute();
+  const provider = useProviderSession();
   const relay = useRelayRun();
   const serverReady = info.status === "ready";
   const demo = serverReady && info.mode === "demo";
@@ -201,8 +204,16 @@ export function PlanView() {
   const locked = isProgressPhase(run.phase) || relayWorking;
   const jobSet = job.trim().length > 0;
   const profile = profileChoice === "sample" ? SAMPLE_PROFILE : profileChoice === "saved" ? savedProfile : null;
-  const ready = jobSet && profile !== null;
-  const missing = !jobSet && !profile
+  const sizeCheck = setup.route === "relay" ? planModelCheck(provider.active) : ({ kind: "ok" } as const);
+  const tooSmall =
+    sizeCheck.kind === "small"
+      ? `Plan needs a model of ${PLAN_MIN_B}B or larger, and ${modelLabel(sizeCheck.name)} is ` +
+        `${sizeLabel(sizeCheck.sizeB)}. Change the model${setup.liveMode ? " or use a Claude key" : ""}.`
+      : null;
+  const ready = jobSet && profile !== null && tooSmall === null;
+  const missing = tooSmall
+    ? tooSmall
+    : !jobSet && !profile
     ? "Add a job posting and choose a profile to build a plan."
     : !jobSet
       ? "Add a job posting to build a plan."
@@ -212,7 +223,7 @@ export function PlanView() {
 
   // Local length check, then a background run. Called by Build plan, Re-run and Try again.
   function build(withCorrections: string[]) {
-    if (!profile || locked) return;
+    if (!profile || locked || tooSmall) return;
     const len = charCount(job.trim());
     const problem =
       len < JOB_MIN
@@ -495,12 +506,18 @@ export function PlanView() {
                 {missing}
               </p>
             )}
+            {ready && sizeCheck.kind === "unknown" && (
+              <p id="build-size-note" className="mr-auto text-meta text-ink-muted">
+                Your model server didn&apos;t report the model&apos;s size. Plan works best with {PLAN_MIN_B}B or
+                larger.
+              </p>
+            )}
             {setup.localMode && setup.route !== "relay" && <LocalModelButton />}
             <button
               type="submit"
               className={primaryButton}
               disabled={!ready}
-              aria-describedby={!ready ? "build-help" : undefined}
+              aria-describedby={!ready ? "build-help" : sizeCheck.kind === "unknown" ? "build-size-note" : undefined}
             >
               {shown ? "Build plan again" : "Build plan"}
             </button>

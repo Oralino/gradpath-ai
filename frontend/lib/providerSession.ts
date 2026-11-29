@@ -5,14 +5,15 @@
 // server the typed address, the Connect result (model names) and the chosen models, and `active`,
 // the last CONFIRMED setup ("Use this model" / "Use live mode"), which is what runs use. Cancel
 // leaves `active` alone, so typed values survive but never change what is in force. The Claude key
-// is NOT here (it stays in liveSession, memory only; decision 18).
+// is NOT here (it stays in liveSession, memory only; decision 18). Model sizes come from Connect
+// only and are never remembered, so a setup always has the sizes of the list it was chosen from.
 //
 // Remembered on this device (localStorage "gradpath-provider", decision 19) and nothing else: the
 // choice, each server's address, the model names and "one model for both". Never a key, never
 // the model list, never a posting. Read defensively: anything odd is ignored.
 
 import { useSyncExternalStore } from "react";
-import { checkAddress, DEFAULT_ADDRESS, MAX_NAME, PICKER_SERVERS, type LocalServer } from "@/lib/localModels";
+import { checkAddress, DEFAULT_ADDRESS, MAX_NAME, PICKER_SERVERS, PLAN_MIN_B, type LocalServer } from "@/lib/localModels";
 import type { RelayModels } from "@/lib/relayRun";
 
 export type Choice = "claude" | LocalServer;
@@ -22,11 +23,13 @@ const MAX_ADDRESS = 300;
 const MAX_STORED = 12_000; // two servers' addresses and up to four names of MAX_NAME
 
 /** One local server's draft in the dialog. `connectedBase` is the checked address the model list
- * came from; editing the address clears the connection. */
+ * came from; editing the address clears the connection. `sizes` holds the sizes (billions of
+ * parameters) the server reported for its listed models; a Map, since names are untrusted. */
 export interface ServerDraft {
   address: string;
   connectedBase: string | null;
   models: string[];
+  sizes: ReadonlyMap<string, number>;
   fast: string;
   smart: string;
 }
@@ -34,7 +37,7 @@ export interface ServerDraft {
 /** What is in force after a confirm. */
 export type ActiveSetup =
   | { choice: "claude" }
-  | { choice: LocalServer; base: string; fast: string; smart: string };
+  | { choice: LocalServer; base: string; fast: string; smart: string; fastB: number | null; smartB: number | null };
 
 export interface ProviderState {
   choice: Choice; // the selected radio (a draft until confirmed)
@@ -46,7 +49,7 @@ export interface ProviderState {
 }
 
 function freshServer(server: LocalServer): ServerDraft {
-  return { address: DEFAULT_ADDRESS[server], connectedBase: null, models: [], fast: "", smart: "" };
+  return { address: DEFAULT_ADDRESS[server], connectedBase: null, models: [], sizes: new Map(), fast: "", smart: "" };
 }
 
 function defaults(): ProviderState {
@@ -142,15 +145,20 @@ export function setChoice(choice: Choice): void {
 
 /** The visitor typed in the address field: the old connection no longer applies. */
 export function setAddress(server: LocalServer, address: string): void {
-  setServer(server, { address, connectedBase: null, models: [] });
+  setServer(server, { address, connectedBase: null, models: [], sizes: new Map() });
 }
 
-/** A successful Connect: keep the names and preselect the remembered ones when the list has them,
- * else the first listed (DESIGN.md, "After connect"). */
-export function setConnection(server: LocalServer, base: string, models: string[]): void {
+/** A successful Connect: keep the names (and the sizes the server reported) and preselect the
+ * remembered ones when the list has them, else the first listed (DESIGN.md, "After connect"). */
+export function setConnection(
+  server: LocalServer,
+  base: string,
+  models: string[],
+  sizes: ReadonlyMap<string, number> = new Map(),
+): void {
   const draft = current().servers[server];
   const pick = (name: string) => (models.includes(name) ? name : (models[0] ?? ""));
-  setServer(server, { connectedBase: base, models, fast: pick(draft.fast), smart: pick(draft.smart) });
+  setServer(server, { connectedBase: base, models, sizes, fast: pick(draft.fast), smart: pick(draft.smart) });
 }
 
 export function setModel(server: LocalServer, tier: "fast" | "smart", name: string): void {
@@ -177,7 +185,14 @@ export function confirmLocal(server: LocalServer): boolean {
   stripFocusPending = true;
   set({
     choice: server,
-    active: { choice: server, base: d.connectedBase as string, fast: d.fast, smart },
+    active: {
+      choice: server,
+      base: d.connectedBase as string,
+      fast: d.fast,
+      smart,
+      fastB: d.sizes.get(d.fast) ?? null,
+      smartB: d.sizes.get(smart) ?? null,
+    },
     confirmCount: s.confirmCount + 1,
   });
   persist();
@@ -208,6 +223,22 @@ export function relayModels(): RelayModels | null {
   const a = current().active;
   if (!a || a.choice === "claude" || !a.fast || !a.smart) return null;
   return { server: a.choice, base: a.base, fast: a.fast, smart: a.smart };
+}
+
+/** Whether the setup in force may build a plan (owner: 7B and up): "small" names the first model
+ * known to be under PLAN_MIN_B (blocked); "unknown" when the server didn't report a size (allowed,
+ * with a note); "ok" otherwise, Claude included. Called by components/PlanView.tsx. */
+export type PlanCheck = { kind: "ok" } | { kind: "unknown" } | { kind: "small"; name: string; sizeB: number };
+
+export function planModelCheck(active: ActiveSetup | null): PlanCheck {
+  if (!active || active.choice === "claude") return { kind: "ok" };
+  const models = [
+    { name: active.fast, sizeB: active.fastB },
+    { name: active.smart, sizeB: active.smartB },
+  ];
+  const small = models.find((m) => m.sizeB !== null && m.sizeB < PLAN_MIN_B);
+  if (small) return { kind: "small", name: small.name, sizeB: small.sizeB as number };
+  return models.some((m) => m.sizeB === null) ? { kind: "unknown" } : { kind: "ok" };
 }
 
 /** Open the dialog. The visitor's last confirmed choice is preselected (decision 19). */

@@ -34,6 +34,10 @@ export const DEFAULT_ADDRESS: Record<LocalServer, string> = {
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 export const MAX_MODELS = 200; // names shown in the picker's menus
+// Plan needs a model of at least this many billion parameters (owner decision 2026-11-29: "7B and
+// up"; smaller models rarely return a plan the server accepts). Checked in the browser only: the
+// server never learns which model the visitor runs.
+export const PLAN_MIN_B = 7;
 export const MAX_NAME = 1_000; // llama-server names a model by its file's full path
 // One call, under the server's 420 s reply timeout (RELAY_REPLY_TIMEOUT_S), which also covers the
 // time a prompt waits behind another (the page answers one at a time, so no extra VRAM).
@@ -160,38 +164,63 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 // merely contains the letters, like "embedded-systems", stays listed.
 const EMBEDDING = /(^|[^a-z])embed(ding)?([^a-z]|$)/i;
 
-// Model names from a list response: strings only, bounded, de-duplicated, in the server's order,
-// without embedding models.
-function names(items: unknown, field: string): string[] {
+/** One listed model: its name and, when the server says, its size in billions of parameters. */
+export type ListedModel = { name: string; sizeB: number | null };
+
+const SIZE_UNIT: Record<string, number> = { K: 1e-6, M: 1e-3, B: 1, T: 1e3 };
+
+/** A model's size in billions of parameters from what a server reports, or null when it is
+ * missing or odd: Ollama's `details.parameter_size` ("8.0B", "567M"), or a raw parameter count
+ * (llama-server's `meta.n_params`). Used by listModels; the value is untrusted, so it is bounded. */
+export function parseSizeB(value: unknown): number | null {
+  let size: number | null = null;
+  if (typeof value === "number") size = value / 1e9;
+  else if (typeof value === "string") {
+    const match = /^\s*(\d{1,6}(?:\.\d{1,6})?)\s*([KMBT])\s*$/i.exec(value);
+    if (match) size = Number(match[1]) * SIZE_UNIT[match[2].toUpperCase()];
+  }
+  return size !== null && Number.isFinite(size) && size > 0 && size <= 2_000 ? size : null;
+}
+
+// The listed models: names are strings only, bounded, de-duplicated, in the server's order,
+// without embedding models; `size` reads each item's reported size.
+function listed(items: unknown, field: string, size: (item: Record<string, unknown>) => unknown): ListedModel[] {
   if (!Array.isArray(items)) throw new LocalModelError("not_server");
-  const out: string[] = [];
+  const out: ListedModel[] = [];
   for (const item of items) {
-    const name = isRecord(item) ? item[field] : undefined;
+    if (!isRecord(item)) continue;
+    const name = item[field];
     if (
       typeof name === "string" &&
       name.length > 0 &&
       name.length <= MAX_NAME &&
       !EMBEDDING.test(name) &&
-      !out.includes(name)
+      !out.some((m) => m.name === name)
     ) {
-      out.push(name);
+      out.push({ name, sizeB: parseSizeB(size(item)) });
     }
     if (out.length >= MAX_MODELS) break;
   }
   return out;
 }
 
-/** The models the server offers, for the picker's menus (Connect). An empty list means the server
- * answered but has no models. */
-export async function listModels(server: LocalServer, base: string, signal?: AbortSignal): Promise<string[]> {
+/** The models the server offers, for the picker's menus (Connect), with their sizes when the
+ * server reports them (Plan's PLAN_MIN_B check). An empty list means the server answered but has
+ * no models. */
+export async function listModels(server: LocalServer, base: string, signal?: AbortSignal): Promise<ListedModel[]> {
   if (server === "ollama") {
     const body = await call(`${base}/api/tags`, { method: "GET" }, LIST_TIMEOUT_MS, signal);
     if (!isRecord(body)) throw new LocalModelError("not_server");
-    return names(body.models, "name");
+    return listed(body.models, "name", (item) => (isRecord(item.details) ? item.details.parameter_size : undefined));
   }
   const body = await call(`${base}/models`, { method: "GET" }, LIST_TIMEOUT_MS, signal);
   if (!isRecord(body)) throw new LocalModelError("not_server");
-  return names(body.data, "id");
+  return listed(body.data, "id", (item) => (isRecord(item.meta) ? item.meta.n_params : undefined));
+}
+
+/** A size for the page: "8B", "27.3B", "0.5B". */
+export function sizeLabel(sizeB: number): string {
+  return `${Number(sizeB.toFixed(1))}B`;
 }
 
 /** One chat completion on the visitor's model; returns the reply text (untrusted). With a JSON
