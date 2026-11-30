@@ -19,6 +19,7 @@ from fastapi.responses import JSONResponse
 from langgraph.errors import GraphRecursionError
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from uvicorn.logging import DefaultFormatter
 
 from gradpath.api.assist import router as assist_router
 from gradpath.api.auth import router as auth_router
@@ -486,6 +487,30 @@ class RedactAuthQuery(logging.Filter):
         return True
 
 
+APP_LOG_HANDLER_MARK = "_gradpath_app_handler"
+
+
+def _configure_app_logging() -> None:
+    """Make `gradpath.*` INFO lines visible (T-027). Called by `create_app`.
+
+    Uvicorn configures only its own loggers; with no handler or level for `gradpath`, Python's
+    last-resort handler prints WARNING and above, so INFO lines (sign-in outcomes, run endings)
+    never reached Render's logs. One marked stderr handler with uvicorn's line format is added
+    once (repeated `create_app()` calls reuse it); propagation stays on so pytest's `caplog`
+    (a root handler) still sees every record. Third-party loggers are not touched.
+    """
+    logger = logging.getLogger("gradpath")
+    logger.setLevel(logging.INFO)
+    if any(getattr(h, APP_LOG_HANDLER_MARK, False) for h in logger.handlers):
+        return
+    handler = logging.StreamHandler()
+    handler.setFormatter(
+        DefaultFormatter("%(levelprefix)s %(name)s: %(message)s", use_colors=False)
+    )
+    setattr(handler, APP_LOG_HANDLER_MARK, True)
+    logger.addHandler(handler)
+
+
 def _redact_auth_queries() -> None:
     access = logging.getLogger("uvicorn.access")
     if not any(isinstance(f, RedactAuthQuery) for f in access.filters):
@@ -524,6 +549,7 @@ def create_app(*, use_lifespan: bool = True) -> FastAPI:
         summary="Adaptive RAG + agentic career preparation for new-grad engineers.",
         lifespan=lifespan if use_lifespan else None,
     )
+    _configure_app_logging()
     _redact_auth_queries()
     app.add_middleware(BodySizeLimit)
     app.add_middleware(OriginCheck)

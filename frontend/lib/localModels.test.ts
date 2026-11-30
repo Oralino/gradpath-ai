@@ -46,7 +46,6 @@ describe("checkAddress", () => {
     ["http://localhost:11434", "http://localhost:11434"],
     ["http://localhost:11434/", "http://localhost:11434"],
     ["  http://127.0.0.1:1235/v1/ ", "http://127.0.0.1:1235/v1"],
-    ["http://[::1]:8080", "http://[::1]:8080"],
     ["https://localhost", "https://localhost"],
     ["http://LOCALHOST:11434", "http://localhost:11434"],
   ])("accepts %s", (raw, base) => {
@@ -54,6 +53,7 @@ describe("checkAddress", () => {
   });
 
   test.each([
+    "http://[::1]:8080",
     "http://192.168.1.20:11434",
     "http://10.0.0.5:1234/v1",
     "https://example.com",

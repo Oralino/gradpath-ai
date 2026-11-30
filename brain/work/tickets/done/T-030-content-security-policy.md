@@ -43,13 +43,18 @@ Implemented in Report-Only phase (CSP_REPORT_ONLY=true by default):
 - Headers added via `SecurityHeaders` middleware
 - CSP header name controlled by `CSP_REPORT_ONLY` env var
 
-- Branch:
-- PR:
+- Branch: `feat/t-029-provider-layer`
+- PR: #20 (merged into `main` at `6076780`, live on Render + Vercel)
 - Files touched:
+  - Frontend: `frontend/proxy.ts`, `frontend/proxy.test.ts`, `frontend/app/layout.tsx`
+  - Backend: `backend/src/gradpath/api/middleware.py`, `backend/src/gradpath/api/main.py`, `backend/tests/test_api_csp.py`
 - Commits (hash, message):
+  - `61f07f2` feat(T-030): implement Content-Security-Policy with nonce-based frontend
+  - `8d9ae0e` fix: merge CSP into proxy.ts, fix nonces, and add CSP tests (T-030)
 
 ## Verification
 - Backend tests: `uv run pytest -q` → 996 passed, 1 skipped
 - Frontend tests: `npm test` → 455 passed
 - Lint: `npm run lint` → 0 errors, 1 warning (unused `_request` parameter in middleware)
 - Typecheck: `npm run typecheck` → passes
+- Live verification (2026-11-30): PR #20 merged into `main` (`6076780`) and deployed live on Render + Vercel. CSP Report-Only verified active with 0 violations; browser console warning for `http://[::1]:*` in `connect-src` flagged for cleanup on `fix/t-027-csp-polish`.

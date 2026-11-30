@@ -160,7 +160,8 @@ describe("the options", () => {
 
 describe("Connect", () => {
   test.each([
-    ["http://example.com:11434", "Only a server on this computer works here: use localhost, 127.0.0.1 or [::1], with any port."],
+    ["http://example.com:11434", "Only a server on this computer works here: use localhost or 127.0.0.1, with any port."],
+    ["http://[::1]:8080", "Only a server on this computer works here: use localhost or 127.0.0.1, with any port."],
     ["not an address", "Enter a full address, like http://localhost:11434."],
   ])("the address %s is refused before any request, and the field takes focus", (value, text) => {
     openOllama();

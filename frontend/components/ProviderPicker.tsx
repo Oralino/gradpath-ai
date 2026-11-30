@@ -42,7 +42,7 @@ import {
   type Choice,
 } from "@/lib/providerSession";
 
-export const MSG_NOT_LOCAL = "Only a server on this computer works here: use localhost, 127.0.0.1 or [::1], with any port.";
+export const MSG_NOT_LOCAL = "Only a server on this computer works here: use localhost or 127.0.0.1, with any port.";
 export const MSG_MALFORMED = "Enter a full address, like http://localhost:11434.";
 const INPUT = "h-11 min-w-0 flex-1 basis-56 rounded-md border bg-surface px-3 text-body sm:h-10";
 const BUTTON =

@@ -30,6 +30,24 @@ describe("storage", () => {
     expect(window.sessionStorage.length).toBe(0);
     expect(window.localStorage.length).toBe(0);
   });
+
+  test("the key never reaches cookies, storage, the URL or the console, even when used", () => {
+    const spies = (["log", "info", "warn", "error", "debug"] as const).map((m) =>
+      vi.spyOn(console, m).mockImplementation(() => {}),
+    );
+    try {
+      setKey(KEY);
+      setSignIn(true, "octocat", LATER);
+      expect(authHeaders()).not.toEqual({}); // used for a request
+      expect(document.cookie).toBe("");
+      expect(window.sessionStorage.length).toBe(0);
+      expect(window.localStorage.length).toBe(0);
+      expect(window.location.href).not.toContain(KEY);
+      for (const spy of spies) expect(JSON.stringify(spy.mock.calls)).not.toContain(KEY);
+    } finally {
+      for (const spy of spies) spy.mockRestore();
+    }
+  });
 });
 
 describe("authHeaders", () => {

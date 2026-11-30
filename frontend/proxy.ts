@@ -68,7 +68,7 @@ const CSP_DIRECTIVES_TEMPLATE = [
   "style-src 'nonce-{NONCE}'",
   "img-src 'self' data:",
   "font-src 'self'",
-  "connect-src 'self' http://localhost:* http://127.0.0.1:* http://[::1]:*",
+  "connect-src 'self' http://localhost:* http://127.0.0.1:*",
   "frame-src 'none'",
   "object-src 'none'",
   "base-uri 'self'",
@@ -118,6 +118,6 @@ export function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     "/api/:path*",
-    "/((?!api/|_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|theme-init.js).*)",
+    "/((?!api/|_next/static|_next/image|favicon.ico|icon.svg|robots.txt|sitemap.xml|theme-init.js).*)",
   ],
 };
