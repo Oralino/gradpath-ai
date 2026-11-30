@@ -92,7 +92,7 @@ describe("proxy", () => {
   it("matches /api and pages, excluding static assets", () => {
     expect(config.matcher).toContain("/api/:path*");
     const pages = config.matcher.find((m) => m !== "/api/:path*") ?? "";
-    for (const name of ["_next/static", "_next/image", "favicon.ico", "robots.txt", "sitemap.xml", "theme-init.js"]) {
+    for (const name of ["_next/static", "_next/image", "favicon.ico", "icon.svg", "robots.txt", "sitemap.xml", "theme-init.js"]) {
       expect(pages).toContain(name);
     }
   });
@@ -160,6 +160,13 @@ describe("proxy", () => {
 
     it("never puts the nonce header on the response itself", () => {
       expect(page().headers.get(NONCE_HEADER)).toBeNull();
+    });
+
+    it("connect-src allows only self and IPv4/hostname loopback (no invalid [::1] source)", () => {
+      const csp = page().headers.get("content-security-policy-report-only") ?? "";
+      const connect = csp.split("; ").find((d) => d.startsWith("connect-src ")) ?? "";
+      expect(connect).toBe("connect-src 'self' http://localhost:* http://127.0.0.1:*");
+      expect(csp).not.toContain("[::1]");
     });
   });
 

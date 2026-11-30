@@ -5,7 +5,8 @@
 // but not offered in the picker (owner decision 2026-11-28; see PICKER_SERVERS). Used by components/ProviderPicker.tsx
 // (Connect: list the models) and lib/relayRun.ts (answer each relay prompt).
 //
-// Rules: only this computer (owner decision: localhost, 127.0.0.1, [::1], any port), so a
+// Rules: only this computer (owner decision: localhost or 127.0.0.1, any port; CSP3 connect-src
+// rejects bracketed IPv6 literals and localhost resolves to IPv6 automatically), so a
 // visitor's posting and profile never leave their PC except to GradPath's own server; no cookies
 // or referrer go with the request; every failure becomes a fixed LocalModelError (never the
 // server's own text); the reply text is untrusted and only ever posted back to GradPath's server,
@@ -32,7 +33,7 @@ export const DEFAULT_ADDRESS: Record<LocalServer, string> = {
   lmstudio: "http://localhost:1234/v1",
 };
 
-const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1"]);
 export const MAX_MODELS = 200; // names shown in the picker's menus
 // Plan needs a model of at least this many billion parameters (owner decision 2026-11-29: "7B and
 // up"; smaller models rarely return a plan the server accepts). Checked in the browser only: the

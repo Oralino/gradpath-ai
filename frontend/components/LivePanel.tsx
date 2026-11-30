@@ -6,8 +6,8 @@
 // LiveStrip is what shows once both hold. Signing in is a full-page link to
 // /api/auth/github/login (the server keeps the session in an HttpOnly cookie). The key lives ONLY
 // in this panel's input state: it goes to api.liveCheck, then to lib/liveSession.ts, and the input
-// is emptied. Never put it in a URL, storage, a log, an error text or a prop. Not a <form> (no
-// submit event, fewer password-manager prompts); Enter in the key field runs "Use live mode".
+// is emptied. Never put it in a URL, storage, a log, an error text or a prop. The key field sits in
+// a <form> that swallows its submit (no navigation, autocomplete off); Enter in the key field runs "Use live mode".
 
 import { useEffect, useRef, useState } from "react";
 import { OctagonIcon, KeyIcon } from "@/components/icons";
@@ -381,7 +381,9 @@ export function LiveKeyBlock({
   const { signedIn, keyError } = form;
   const describedKey = ["live-key-help", keyError ? "live-key-error" : ""].filter(Boolean).join(" ");
   return (
-    <div className="space-y-1">
+    // A <form> only so the password field has one (Chromium warns otherwise). Its submit is
+    // swallowed: Enter is handled by onKeyDown, and nothing is sent or navigated by the browser.
+    <form className="space-y-1" autoComplete="off" onSubmit={(e) => e.preventDefault()}>
       <label htmlFor="live-key" className="text-label">
         Anthropic API key
       </label>
@@ -423,7 +425,7 @@ export function LiveKeyBlock({
           {keyError}
         </p>
       )}
-    </div>
+    </form>
   );
 }
 

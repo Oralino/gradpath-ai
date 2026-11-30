@@ -43,7 +43,7 @@ jobs:
           python-version: "3.13"
           working-directory: backend
           enable-cache: true
-          cache-dependency-glob: backend/uv.lock
+          cache-dependency-glob: uv.lock
 
       - name: Install (exactly what uv.lock pins)
         run: uv sync --locked

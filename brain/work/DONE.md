@@ -1,8 +1,13 @@
 # DONE.md
 Finished work and releases, newest first; closed tickets are linked here. Open work is in `TASKS.md`.
 
+## 2026-11-30
+- [T-027 App INFO logs](tickets/done/T-027-app-info-logs.md): Configured the `gradpath` logger at INFO with a single stderr handler using uvicorn's `DefaultFormatter` (idempotent across app creations, caplog propagation preserved). Privacy audit of all 15 `log.info` call sites confirmed 0 leaks. Tests: 1011 passed, 1 skipped.
+- **PR #20 merged into `main` (`6076780`) and live on Render + Vercel:** Merged Milestone 9 (T-029 LLM provider layer) and T-030 (Content-Security-Policy). Render and Vercel production branches switched back to `main` and verified live. Production verification confirmed CSP Report-Only active with 0 violations; browser console warning for invalid `http://[::1]:*` in `connect-src` identified for cleanup on `fix/t-027-csp-polish`.
+
 ## 2026-11-29
-- [T-030 Content-Security-Policy](tickets/done/T-030-content-security-policy.md): Implemented nonce-based CSP for the frontend (middleware) and strict CSP for the backend API. Report-Only phase by default via CSP_REPORT_ONLY env var. Tests: backend 996 passed, frontend 455 passed, lint passes, typecheck passes.
+- [T-030 Content-Security-Policy](tickets/done/T-030-content-security-policy.md): Implemented nonce-based CSP for the frontend (middleware / proxy) and strict CSP for the backend API. Report-Only phase by default via `CSP_REPORT_ONLY` env var. Merged in PR #20 (`6076780`).
+- [T-029 LLM provider layer](tickets/done/T-029-llm-provider-layer.md): Visitors choose between Claude API (visitor key) or local models (Ollama, llama.cpp on `localhost`) via browser relay. Modal provider picker dialog, 7B model size recommendation for Plan. Merged in PR #20 (`6076780`).
 
 ## 2026-11-28
 - [T-020 Milestone 8, deploy](tickets/done/T-020-deploy.md): GradPath live at

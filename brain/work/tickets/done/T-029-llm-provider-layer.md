@@ -114,7 +114,7 @@ Design notes still to settle while building:
 
 ## Changes
 - Branch: `feat/t-029-provider-layer`
-- PR:
+- PR: #20 (merged into `main` at `6076780`, live on Render + Vercel)
 - Files touched:
   - Step 1: `providers/local_servers.py` (new), `providers/factory.py`, `config.py`,
     `pyproject.toml` + `uv.lock` (`local` group: `langchain-ollama==1.2.0`,
