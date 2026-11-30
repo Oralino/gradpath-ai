@@ -10,9 +10,9 @@ run, and the workflow's own revision limit, time budget and fallback still decid
 Runs live in memory only: the record never holds the posting or profile, ids are uuid4 and
 can't be listed, finished runs expire after RUN_TTL_S, and an API restart forgets them all.
 
-Relay runs (T-029 step 2, `api/relay.py`) use a second store with its own slot: `start_task`
-runs any job (an answer, a job analysis or a plan) whose model calls go to the visitor's
-browser through the run's `RelayChannel`, which the store closes when the run ends.
+Relay runs (T-029 step 2, T-031, `api/relay.py`) use a second store with its own slot: `start_task`
+runs any job (an answer, a job analysis, a plan or a resume import) whose model calls go to the
+visitor's browser through the run's `RelayChannel`, which the store closes when the run ends.
 """
 
 import contextvars
@@ -99,9 +99,14 @@ class OwnerBusy(RunBusy):
     """This owner already has a run going (relay runs: one per signed-in user)."""
 
 
-RunKind = Literal["ask", "job", "plan"]
+RunKind = Literal["ask", "job", "plan", "resume"]
 # Names in log lines; "preparation run" is the wording the log searches already use.
-LOG_NAMES: dict[str, str] = {"plan": "preparation", "ask": "ask", "job": "job analysis"}
+LOG_NAMES: dict[str, str] = {
+    "plan": "preparation",
+    "ask": "ask",
+    "job": "job analysis",
+    "resume": "resume",
+}
 # A run's work: called in the worker thread with the progress callback, returns the result.
 Work = Callable[[Callable[[list[str]], None]], BaseModel]
 

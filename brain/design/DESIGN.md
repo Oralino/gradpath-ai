@@ -143,8 +143,8 @@ Global header includes:
 
 ### Screen 4: Profile (`/profile`)
 - Stored entirely client-side in browser `localStorage`.
-- "Fill from a resume" disclosure: Claude-only text paste for structured extraction.
-- Structured profile editor: Education, Skills, Coursework, Projects, Experience, Study availability. Sample profile loader and destructive "Clear profile" dialog.
+- "Fill from a resume" disclosure: Upload a PDF/DOCX resume (primary, up to 2 MB) or paste resume text (fallback) for structured profile extraction using the active provider (Claude, Ollama, or llama.cpp via browser relay). Replaces empty fields or confirms before overwriting.
+- Structured profile editor: Education (multi-line textarea, up to 500 chars, one degree/program per line), Skills, Coursework, Projects, Experience, Study availability. Sample profile loader and destructive "Clear profile" dialog.
 
 ### Screen 5: Search Sources (`/search`)
 - Query input with 2 searches/minute rate-limit indicators.

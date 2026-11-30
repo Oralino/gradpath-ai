@@ -91,9 +91,26 @@ describe("saving", () => {
   test("a saved profile is shown on load with its saved line", async () => {
     saveProfile(SAMPLE_PROFILE);
     await renderForm();
-    expect((screen.getByLabelText("Education") as HTMLInputElement).value).toBe(SAMPLE_PROFILE.education);
+    expect((screen.getByLabelText("Education") as HTMLTextAreaElement).value).toBe(SAMPLE_PROFILE.education);
     expect(screen.getByText(/Saved in this browser,/)).toBeTruthy();
     expect(screen.queryByText("Sample (fictional)")).toBeNull();
+  });
+
+  test("education renders as a multi-line textarea, preserves newlines, and enforces 500 chars", async () => {
+    await renderForm();
+    click("Start from blank");
+    const edu = screen.getByLabelText("Education") as HTMLTextAreaElement;
+    expect(edu.tagName).toBe("TEXTAREA");
+    expect(edu.rows).toBe(3);
+    const multiLine = "MSc CS, Alpha University\nBSc CE, Beta Institute";
+    type("Education", multiLine);
+    type("Skills", "Python");
+    click("Save profile");
+    expect(loadProfile()?.profile.education).toBe(multiLine);
+
+    type("Education", "e".repeat(501));
+    click("Save profile");
+    expect(screen.getByRole("alert").textContent).toMatch(/Education is over the 500 character limit/);
   });
 });
 

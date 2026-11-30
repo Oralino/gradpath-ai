@@ -3,7 +3,7 @@
 // The views of a relay run on the visitor's own model (T-029 step 3; DESIGN.md "Running on a local
 // model" and "Picker states"): RelayProgress while it works (Stop run from the start, the model
 // wait timer, the keep-open line) and RelayProblem for every way it can end without a result.
-// Used by Assistant, JobAnalysisView and PlanView next to the useRelayRun() value. All text shown
+// Used by Assistant, JobAnalysisView, PlanView and ResumeImport next to the useRelayRun() value. All text shown
 // from the server is one of the fixed strings in lib/useRelayRun.ts; nothing else reaches the page.
 
 import { useEffect, useRef, useState } from "react";

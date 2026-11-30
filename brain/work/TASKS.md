@@ -5,6 +5,10 @@ Non-trivial work gets a ticket in `tickets/open/` (moved to `tickets/in-progress
 Milestones follow the spec's order, adjusted to the owner's decisions (`../product/REQUIREMENTS.md`).
 
 ## Current
+- [x] [T-032](tickets/done/T-032-resume-upload-and-extraction.md): PDF/DOCX resume upload,
+      multi-line education, and Projects/Experience extraction fix (owner, 2026-11-30).
+- [x] [T-031](tickets/done/T-031-resume-local-providers.md): support local models (Ollama,
+      llama.cpp) in resume import via browser relay (owner decision, 2026-11-30).
 - [x] [T-030](tickets/done/T-030-content-security-policy.md): Content-Security-Policy for the
       site, designed after T-029 (owner, 2026-11-28).
 - [x] [T-027](tickets/done/T-027-app-info-logs.md): the API's own INFO log lines (sign-in
@@ -13,8 +17,7 @@ Milestones follow the spec's order, adjusted to the owner's decisions (`../produ
       decisions 11-12; design-advisor drafts, owner approves; T-026).
 - [x] DESIGN.md: record the visible input rows and "Build plan again" on the Plan screen
       (design-advisor drafts, owner approves; T-011 design critique).
-- [ ] PDF/DOCX resume upload (T-014 did pasted text; uploads are always-hard). Moved out of Milestone 7
-      (owner decision 2026-11-20, T-018) to a later milestone.
+- [x] PDF/DOCX resume upload (T-014 did pasted text; completed under [T-032](tickets/done/T-032-resume-upload-and-extraction.md)).
 - [x] A "sources as of" date the API returns and the footer shows (T-018 step 3).
 
 Answer quality (owner decision 2026-11-19: before Milestone 7's public demo):

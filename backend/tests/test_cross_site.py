@@ -50,7 +50,7 @@ def test_a_form_post_with_a_json_body_never_runs(app_and_calls, content_type):
 
 @pytest.mark.parametrize(
     "path", ["/api/search", "/api/chat", "/api/assist", "/api/jobs/analyze", "/api/career/runs",
-             "/api/career/prepare", "/api/profile/from-resume"],
+             "/api/career/prepare", "/api/profile/from-resume", "/api/profile/extract-text"],
 )  # fmt: skip
 @pytest.mark.parametrize("origin", [EVIL, "null", "http://localhost:3001", "http://localhost"])
 def test_a_foreign_origin_is_refused_before_anything_runs(app_and_calls, path, origin):

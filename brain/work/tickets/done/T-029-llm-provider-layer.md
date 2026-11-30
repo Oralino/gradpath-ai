@@ -21,7 +21,7 @@ validates every structured reply (one retry, then the labelled fallback); bounde
 180 s (420 s since step 3, see Verification), idle 90 s, run deadline = relay budget 900 s +
 the reply timeout, 40 prompts, 4 waiting); a cancel
 route; an Ask routed to the workflow is charged as a plan only then. Resume import stays on
-Claude.
+Claude (superseded by [T-031](../in-progress/T-031-resume-local-providers.md): updated to support Claude, Ollama, and llama.cpp via relay `kind="resume"`).
 
 Owner decisions (2026-11-28):
 - **The LangGraph workflow does not change.** A provider factory returns an LLM instance; the

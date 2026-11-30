@@ -1,7 +1,7 @@
 "use client";
 
 // Where a screen's model request goes (T-029 step 3), from the server's mode, the sign-in, the
-// Claude key and the confirmed picker setup. Used by Assistant, JobAnalysisView, PlanView and
+// Claude key and the confirmed picker setup. Used by Assistant, JobAnalysisView, PlanView, ResumeImport and
 // components/ModeBadge.tsx so they agree. "claude": the existing routes with the visitor's key.
 // "relay": the visitor's own model through the browser relay (lib/useRelayRun.ts). "server": local
 // mode's own model. null: live mode, setup not finished (the screen shows the "Set up live mode" row).

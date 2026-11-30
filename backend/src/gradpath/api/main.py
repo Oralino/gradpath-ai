@@ -29,6 +29,7 @@ from gradpath.api.debug import router as debug_router
 from gradpath.api.demo import router as demo_router
 from gradpath.api.jobs import router as jobs_router
 from gradpath.api.live import router as live_router
+from gradpath.api.profile import extract_router as profile_extract_router
 from gradpath.api.profile import router as profile_router
 from gradpath.api.ratelimit import PROXY_SECRET_HEADER, from_site
 from gradpath.api.relay import router as relay_router
@@ -38,6 +39,7 @@ from gradpath.config import REPO_ROOT, Settings, get_settings
 from gradpath.demo import load_library
 from gradpath.ingestion.embed import WindowFull
 from gradpath.ingestion.index_info import read_index_info
+from gradpath.profiles import MAX_UPLOAD_BYTES
 from gradpath.providers import ClaudeCodeError
 from gradpath.retrieval import RetrievalService, get_retrieval_service
 from gradpath.retrieval.budget import DailyBudgetSpent, TotalBudgetSpent
@@ -174,7 +176,20 @@ def error_codes() -> dict[str, str]:
     """Every fixed error message the API sends, mapped to a stable machine-readable code, so the
     frontend can tell signed-out from bad-key from rate-limited without matching text (T-018
     step 9). Used by the error handlers; a test checks every raised detail has a code."""
-    from gradpath.api import auth, career, demo, deps, limits, live, ratelimit, relay, runs, search
+    from gradpath.api import (
+        auth,
+        career,
+        demo,
+        deps,
+        limits,
+        live,
+        profile,
+        ratelimit,
+        relay,
+        runs,
+        search,
+    )
+    from gradpath.profiles import extract
 
     return {
         deps.MODEL_ROUTES_OFF: "demo_mode",
@@ -200,6 +215,14 @@ def error_codes() -> dict[str, str]:
         relay.PROMPT_GONE: "relay_prompt_gone",
         demo.NOT_FOUND: "recording_not_found",
         live.LIVE_OFF: "live_off",
+        profile.FILE_TOO_LARGE: "too_large",
+        profile.MISSING_FILE: "missing_file",
+        extract.UNSUPPORTED_FILE: "unsupported_file",
+        extract.ENCRYPTED_PDF: "encrypted_pdf",
+        extract.TOO_MANY_PAGES: "too_many_pages",
+        extract.DOCX_TOO_LARGE: "docx_too_large",
+        extract.UNREADABLE_FILE: "unreadable_file",
+        extract.NO_TEXT_FOUND: "no_text_found",
         "Not Found": "not_found",
         "Method Not Allowed": "method_not_allowed",
         "Internal Server Error": "server_error",
@@ -289,13 +312,22 @@ def open_retrieval(settings: Settings) -> RetrievalService | None:
 
 
 MAX_BODY_BYTES = 256 * 1024  # largest real body: ~12k profile + 20k posting, JSON-escaped
+UPLOAD_BODY_BYTES = MAX_UPLOAD_BYTES + 64_000  # 2 MB resume upload + multipart framing
+UPLOAD_PATH = "/api/profile/extract-text"
 TOO_LARGE = b'{"detail":"The request is too large.","code":"too_large"}'
 
 
+def _body_limit(scope) -> int:
+    if scope.get("method") == "POST" and scope.get("path") == UPLOAD_PATH:
+        return UPLOAD_BODY_BYTES
+    return MAX_BODY_BYTES
+
+
 class BodySizeLimit:
-    """Refuse request bodies over MAX_BODY_BYTES with 413 before the app reads them (T-018 step
-    7: FastAPI parses the body before any guard runs). Checks Content-Length first, then counts
-    streamed bytes, buffering at most the limit. Added by `create_app`."""
+    """Refuse request bodies over the route's limit with 413 before the app reads them (T-018
+    step 7: FastAPI parses the body before any guard runs). Checks Content-Length first, then counts
+    streamed bytes, buffering at most the limit. Only `POST /api/profile/extract-text` allows the
+    2 MB resume upload cap; every other route keeps MAX_BODY_BYTES. Added by `create_app`."""
 
     def __init__(self, app) -> None:
         self.app = app
@@ -304,8 +336,9 @@ class BodySizeLimit:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
+        limit = _body_limit(scope)
         length = dict(scope.get("headers") or []).get(b"content-length")
-        if length is not None and (not length.isdigit() or int(length) > MAX_BODY_BYTES):
+        if length is not None and (not length.isdigit() or int(length) > limit):
             await self._refuse(send)
             return
         body, more = b"", True
@@ -315,7 +348,7 @@ class BodySizeLimit:
                 break
             body += message.get("body", b"")
             more = message.get("more_body", False)
-            if len(body) > MAX_BODY_BYTES:
+            if len(body) > limit:
                 await self._refuse(send)
                 return
         sent = False
@@ -584,6 +617,7 @@ def create_app(*, use_lifespan: bool = True) -> FastAPI:
     app.include_router(career_router)
     app.include_router(assist_router)
     app.include_router(profile_router)
+    app.include_router(profile_extract_router)
     app.include_router(runs_router)
     app.include_router(relay_router)
     app.include_router(demo_router)

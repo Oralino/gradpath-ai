@@ -34,6 +34,18 @@ function status(over: Partial<RelayRunStatus> = {}): RelayRunStatus {
 }
 
 const JOB = { title: "Backend Engineer", seniority: "new_grad", responsibilities: [], overview: null, requirements: [], stats: {} };
+const RESUME_RESULT = {
+  profile: {
+    education: "BSc CS",
+    skills: ["Go"],
+    coursework: [],
+    projects: [],
+    experience: [],
+    weekly_hours: null,
+    timeline_weeks: null,
+  },
+  notes: [],
+};
 
 // POST /api/relay/runs starts; GET /api/relay/runs/run-1 is a check-in; DELETE stops.
 function server(opts: { start?: () => Response; poll?: () => Response } = {}) {
@@ -73,11 +85,31 @@ describe("a run to its end", () => {
     expect(result.current.job).toEqual(JOB);
     expect(result.current.ask).toBeNull();
     expect(result.current.plan).toBeNull();
+    expect(result.current.resume).toBeNull();
     expect(result.current.elapsed).toBe(9);
     expect(result.current.announcement).toBe("Analysis ready");
     const post = fn.mock.calls.find(([url]) => url === "/api/relay/runs");
     expect(JSON.parse((post?.[1] as RequestInit).body as string)).toEqual({ kind: "job", request: REQUEST });
     // The relay never sends a key: its calls carry no X-Anthropic-Key.
+    expect(JSON.stringify(post?.[1])).not.toContain("X-Anthropic-Key");
+  });
+
+  test("kind resume carries the ResumeImport result and announcement without any API key", async () => {
+    const resumeText = "r".repeat(140);
+    const fn = server({ poll: () => json(200, status({ kind: "resume", status: "done", resume: RESUME_RESULT, elapsed_s: 3 })) });
+    const { result } = renderHook(() => useRelayRun());
+    await act(async () => {
+      await result.current.start({ kind: "resume", request: { resume_text: resumeText } });
+    });
+    await waitFor(() => expect(result.current.phase).toBe("done"));
+    expect(result.current.resume).toEqual(RESUME_RESULT);
+    expect(result.current.job).toBeNull();
+    expect(result.current.announcement).toBe("Profile filled from your resume");
+    const post = fn.mock.calls.find(([url]) => url === "/api/relay/runs");
+    expect(JSON.parse((post?.[1] as RequestInit).body as string)).toEqual({
+      kind: "resume",
+      request: { resume_text: resumeText },
+    });
     expect(JSON.stringify(post?.[1])).not.toContain("X-Anthropic-Key");
   });
 

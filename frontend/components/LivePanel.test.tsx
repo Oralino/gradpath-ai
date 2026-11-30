@@ -348,7 +348,7 @@ describe("SignInNotice", () => {
     expect(screen.queryByText(text)).toBeNull();
   });
 
-  const OK_TEXT = "Signed in with GitHub. Add your Anthropic API key to use live mode.";
+  const OK_TEXT = "Signed in with GitHub. Choose Claude or a local model to use live mode.";
   const FAILED_TEXT = "GitHub sign-in didn't work. Try again in a minute.";
 
   test("?signin=ok with /api/auth/me signed in: the success text, and the URL is cleaned", async () => {
@@ -413,12 +413,12 @@ describe("Plan and Profile", () => {
     expect(await screen.findByText("That run belongs to another key or has expired.")).toBeTruthy();
   });
 
-  test("Profile: the panel sits inside Fill from a resume in live mode; demo shows a note; local keeps the form", () => {
+  test("Profile: the setup row sits inside Fill from a resume in live mode; demo shows a note", () => {
     live();
     window.localStorage.clear();
     const view = render(inMode(<ProfileForm />, { mode: "live" }));
     expect(screen.getByText("Fill from a resume")).toBeTruthy();
-    expect(screen.getByRole("group", { name: "Use live mode" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Set up live mode" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Extract profile" })).toBeNull();
     view.unmount();
     render(inMode(<ProfileForm />, { mode: "demo" }));

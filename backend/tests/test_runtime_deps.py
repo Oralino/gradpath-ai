@@ -23,7 +23,6 @@ LEFT_OUT = [
     "fastembed",
     "onnxruntime",
     "bs4",
-    "pypdf",
 ]
 
 SCRIPT = f"""

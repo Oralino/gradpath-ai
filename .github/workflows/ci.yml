@@ -90,7 +90,7 @@ jobs:
         run: >-
           docker run --rm gradpath-api:ci python -c
           "import importlib.util as u;
-          extra = [m for m in ('claude_agent_sdk', 'fastembed', 'onnxruntime', 'bs4', 'pypdf') if u.find_spec(m)];
+          extra = [m for m in ('claude_agent_sdk', 'fastembed', 'onnxruntime', 'bs4') if u.find_spec(m)];
           assert not extra, extra; print('runtime set only')"
 
       - name: Tokenizer loads with no network (baked in at build time)

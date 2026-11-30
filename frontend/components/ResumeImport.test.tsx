@@ -1,7 +1,10 @@
-import { inLocal, stubFetch } from "@/components/serverFixtures";
+import { inLocal, inMode, json, routeFetch, stubFetch } from "@/components/serverFixtures";
 import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ProfileForm } from "@/components/ProfileForm";
+import { MAX_UPLOAD_BYTES } from "@/components/ResumeImport";
+import { resetForTests, setKey, setSignIn } from "@/lib/liveSession";
+import { confirmClaude, resetProviderForTests } from "@/lib/providerSession";
 import { PROFILE_STORAGE_KEY, loadProfile, saveProfile } from "@/lib/profileStore";
 import { SAMPLE_PROFILE } from "@/lib/sampleProfile";
 import type { ResumeImport } from "@/lib/types";
@@ -36,6 +39,9 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   window.localStorage.clear();
+  window.sessionStorage.clear();
+  resetForTests();
+  resetProviderForTests();
 });
 
 function jsonResponse(status: number, body: unknown): Response {
@@ -185,5 +191,84 @@ describe("fill from a resume", () => {
     await waitFor(() => expect(screen.queryByText(/Reading your resume/)).toBeNull());
     expect(screen.queryByText("The request failed")).toBeNull();
     expect(screen.queryByText("The server is busy.")).toBeNull();
+  });
+
+  test("uploading a PDF or DOCX extracts text then imports via Claude, shows truncation note, and clears the input", async () => {
+    resetForTests();
+    resetProviderForTests();
+    setSignIn(true, "octocat", new Date(Date.now() + 3_600_000).toISOString());
+    setKey("sk-ant-abc");
+    confirmClaude();
+    const fn = routeFetch({
+      "/api/demo": () => json(200, []),
+      "/api/profile/extract-text": () => json(200, { text: RESUME, truncated: true, pages: 2 }),
+      "/api/profile/from-resume": () =>
+        json(200, {
+          ...IMPORTED,
+          profile: { ...IMPORTED.profile, education: "MSc CS, Uni A\nBSc SE, Uni B" },
+        }),
+    });
+    render(inMode(<ProfileForm />, { mode: "live" }));
+    await screen.findByText(/Stored only in this browser/);
+    document.querySelector("details")!.open = true;
+
+    const input = screen.getByLabelText("Upload resume (PDF or DOCX)") as HTMLInputElement;
+    const file = new File(["%PDF-1.4 resume"], "cv.pdf", { type: "application/pdf" });
+    fireEvent.change(input, { target: { files: [file] } });
+
+    await screen.findByText("From your resume: review before saving");
+    expect((screen.getByLabelText("Education") as HTMLTextAreaElement).value).toBe("MSc CS, Uni A\nBSc SE, Uni B");
+    expect(screen.getByText(/only the first 15,000 characters were read/)).toBeTruthy();
+    expect(input.value).toBe("");
+    const urls = fn.mock.calls.map(([u]) => u);
+    expect(urls).toContain("/api/profile/extract-text");
+    expect(urls).toContain("/api/profile/from-resume");
+    expect(JSON.stringify({ ...window.localStorage })).not.toContain(MARKER);
+    expect(JSON.stringify({ ...window.sessionStorage })).not.toContain(MARKER);
+  });
+
+  test("client-side validation rejects unsupported extensions and files over 2 MB before uploading", async () => {
+    const fn = mockFetch(async () => jsonResponse(200, IMPORTED));
+    await renderForm();
+    const input = screen.getByLabelText("Upload resume (PDF or DOCX)") as HTMLInputElement;
+
+    const badType = new File(["hello"], "resume.txt", { type: "text/plain" });
+    fireEvent.change(input, { target: { files: [badType] } });
+    expect(screen.getByText("Only PDF (.pdf) and Word (.docx) files are supported.")).toBeTruthy();
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    expect(fn).not.toHaveBeenCalled();
+
+    const tooBig = new File(["%PDF-"], "big.pdf", { type: "application/pdf" });
+    Object.defineProperty(tooBig, "size", { value: MAX_UPLOAD_BYTES + 1 });
+    fireEvent.change(input, { target: { files: [tooBig] } });
+    expect(screen.getByText(/over the 2 MB limit/)).toBeTruthy();
+    expect(fn).not.toHaveBeenCalled();
+  });
+
+  test("a 422 from extract-text (e.g. scanned PDF) displays the fixed server error", async () => {
+    mockFetch(async () =>
+      jsonResponse(422, { detail: "No readable text was found in this file. If it is a scanned image PDF, paste the text instead." }),
+    );
+    await renderForm();
+    const input = screen.getByLabelText("Upload resume (PDF or DOCX)") as HTMLInputElement;
+    const docx = new File(["PK\x03\x04"], "scan.docx", {
+      type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    });
+    fireEvent.change(input, { target: { files: [docx] } });
+    await screen.findByText("The request failed");
+    expect(screen.getByText(/No readable text was found in this file/)).toBeTruthy();
+  });
+
+  test("Or paste resume text fallback is collapsible and still works", async () => {
+    const fn = mockFetch(async () => jsonResponse(200, IMPORTED));
+    await renderForm();
+    const summary = screen.getByText("Or paste resume text");
+    const pasteDetails = summary.closest("details") as HTMLDetailsElement;
+    expect(pasteDetails.open).toBe(false);
+    pasteDetails.open = true;
+    paste(RESUME);
+    click("Extract profile");
+    await screen.findByText("From your resume: review before saving");
+    expect(fn.mock.calls[0][0]).toBe("/api/profile/from-resume");
   });
 });

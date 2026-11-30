@@ -16,12 +16,35 @@ from gradpath.profiles.resume import (
     build_messages,
     import_resume,
     scrub,
+    scrub_multiline,
     to_profile,
 )
 from gradpath.providers import FakeChatModel
-from gradpath.workflows.schemas import MAX_PROFILE_CHARS
+from gradpath.workflows.schemas import MAX_PROFILE_CHARS, UserProfile
 
 SAMPLE = Path(__file__).parents[2] / "evaluation" / "resumes" / "sample_resume.txt"
+
+
+def make_project(**overrides) -> ExtractedProject:
+    defaults = {"name": "Project", "description": "Built a tool.", "technologies": []}
+    return ExtractedProject(**{**defaults, **overrides})
+
+
+def make_experience(**overrides) -> ExtractedExperience:
+    defaults = {"role": "Engineer", "organisation": "", "description": "Worked on systems."}
+    return ExtractedExperience(**{**defaults, **overrides})
+
+
+def make_extracted(**overrides) -> ExtractedProfile:
+    defaults = {
+        "education": [],
+        "skills": [],
+        "coursework": [],
+        "projects": [],
+        "experience": [],
+    }
+    return ExtractedProfile(**{**defaults, **overrides})
+
 
 EXTRACTED = {
     "education": "BSc Computer Science, expected 2026",
@@ -99,6 +122,7 @@ def test_null_fields_from_the_model_are_read_as_empty():
         {
             "education": None,
             "skills": None,
+            "coursework": None,
             "projects": [{"name": "P", "description": "D", "technologies": None}],
             "experience": [{"role": "TA", "organisation": None, "description": "Labs."}],
         }
@@ -108,14 +132,14 @@ def test_null_fields_from_the_model_are_read_as_empty():
 
 
 def test_an_empty_extraction_says_nothing_was_found():
-    result = to_profile(ExtractedProfile())
+    result = to_profile(make_extracted())
     assert result.notes == ["No profile details were found in this text."]
 
 
 def test_skills_and_coursework_alone_are_cut_to_the_size_limit():
     # 50 skills + 30 courses of ~190 characters is ~16,000: over the limit with no rows to drop.
     result = to_profile(
-        ExtractedProfile(
+        make_extracted(
             skills=[f"{'s' * 190} {i}" for i in range(50)],
             coursework=[f"{'c' * 190} {i}" for i in range(30)],
         )
@@ -126,30 +150,30 @@ def test_skills_and_coursework_alone_are_cut_to_the_size_limit():
 
 def test_long_fields_are_cut_to_the_api_limits():
     p = to_profile(
-        ExtractedProfile(
-            education="e" * 500,
+        make_extracted(
+            education="e" * 600,
             skills=["s" * 300],
-            projects=[ExtractedProject(name="n" * 300, description="d" * 5000)],
-            experience=[ExtractedExperience(role="r", description="x" * 2000)],
+            projects=[make_project(name="n" * 300, description="d" * 5000)],
+            experience=[make_experience(role="r", description="x" * 2000)],
         )
     ).profile
-    assert len(p.education) == 200 and len(p.skills[0]) == 200
+    assert len(p.education) == 500 and len(p.skills[0]) == 200
     assert len(p.projects[0].name) == 200 and len(p.projects[0].description) == 1200
     assert len(p.experience[0].description) == 1200
 
 
 def test_counts_are_capped_with_notes():
     result = to_profile(
-        ExtractedProfile(
+        make_extracted(
             skills=[f"skill {i}" for i in range(70)],
             coursework=[f"course {i}" for i in range(40)],
             projects=[
-                ExtractedProject(
+                make_project(
                     name=f"p{i}", description="d", technologies=[f"t{j}" for j in range(20)]
                 )
                 for i in range(9)
             ],
-            experience=[ExtractedExperience(role=f"r{i}", description="d") for i in range(8)],
+            experience=[make_experience(role=f"r{i}", description="d") for i in range(8)],
         )
     )
     p = result.profile
@@ -160,10 +184,10 @@ def test_counts_are_capped_with_notes():
 
 
 def test_whole_profile_is_kept_under_the_size_limit():
-    big = ExtractedProfile(
+    big = make_extracted(
         skills=[f"{'s' * 150} {i}" for i in range(50)],
-        projects=[ExtractedProject(name=f"p{i}", description="d" * 1200) for i in range(6)],
-        experience=[ExtractedExperience(role=f"r{i}", description="d" * 1200) for i in range(6)],
+        projects=[make_project(name=f"p{i}", description="d" * 1200) for i in range(6)],
+        experience=[make_experience(role=f"r{i}", description="d" * 1200) for i in range(6)],
     )
     result = to_profile(big)  # would raise if the UserProfile validator rejected the size
     assert len(result.profile.model_dump_json()) <= MAX_PROFILE_CHARS
@@ -285,11 +309,95 @@ def test_scrub_stays_fast_on_a_long_unbroken_run():
 
 def test_size_limit_trims_lists_before_dropping_projects():
     result = to_profile(
-        ExtractedProfile(
+        make_extracted(
             skills=[f"{'s' * 190} {i}" for i in range(50)],
             coursework=[f"{'c' * 190} {i}" for i in range(30)],
-            projects=[ExtractedProject(name="Keep me", description="d" * 300)],
+            projects=[make_project(name="Keep me", description="d" * 300)],
         )
     )
     assert [p.name for p in result.profile.projects] == ["Keep me"]
     assert len(result.profile.model_dump_json()) <= MAX_PROFILE_CHARS
+
+
+def test_extracted_profile_schema_requires_all_fields():
+    schema = ExtractedProfile.model_json_schema()
+    assert schema["required"] == ["education", "skills", "coursework", "projects", "experience"]
+    proj = schema["$defs"]["ExtractedProject"]
+    exp = schema["$defs"]["ExtractedExperience"]
+    assert proj["required"] == ["name", "description", "technologies"]
+    assert exp["required"] == ["role", "organisation", "description"]
+    assert proj["properties"]["description"]["type"] == "string"
+    assert exp["properties"]["description"]["type"] == "string"
+
+
+def test_prompt_asks_for_every_project_and_experience():
+    system, _ = build_messages("Sample resume text")
+    assert "EVERY project" in system.content
+    assert "EVERY work" in system.content
+    assert "copy EVERY bullet point" in system.content
+    assert "one to three sentences" not in system.content
+
+
+def test_multiline_education_scrubbed_deduped_capped_and_preserved():
+    result = to_profile(
+        make_extracted(
+            education=[
+                "MSc Computer Science, 2026, alex@example.edu",
+                "BSc Mathematics, 2024",
+                "msc computer science, 2026",
+                "Diploma in Systems",
+                "Certificate A",
+                "Certificate B",
+                "Certificate C",
+            ]
+        )
+    )
+    assert result.profile.education == (
+        "MSc Computer Science, 2026\n"
+        "BSc Mathematics, 2024\n"
+        "Diploma in Systems\n"
+        "Certificate A\n"
+        "Certificate B"
+    )
+    assert "Kept the first 5 education entries of 6." in result.notes
+
+    from_string = to_profile(make_extracted(education="MSc CS, 2026\nBSc Math, 2024"))
+    assert from_string.profile.education == "MSc CS, 2026\nBSc Math, 2024"
+    assert UserProfile(education="a" * 240 + "\n" + "b" * 240).education is not None
+
+
+def test_multiline_project_and_experience_bullets_preserved_and_scrubbed():
+    proj_bullets = [f"Project bullet {i}: implemented module {i} in Python." for i in range(1, 8)]
+    exp_bullets = [f"Work bullet {i}: improved query throughput by {i}0%." for i in range(1, 8)]
+    dirty_proj = "\n".join(
+        [
+            proj_bullets[0] + " | alex@example.com",
+            "   ",
+            proj_bullets[1] + " (555) 010-0199",
+            proj_bullets[2] + " https://example.com/repo",
+            *proj_bullets[3:],
+        ]
+    )
+    result = to_profile(
+        make_extracted(
+            projects=[make_project(name="Cache", description=dirty_proj)],
+            experience=[make_experience(role="Intern", description=exp_bullets)],
+        )
+    )
+    proj_lines = result.profile.projects[0].description.splitlines()
+    exp_lines = result.profile.experience[0].description.splitlines()
+    assert proj_lines == proj_bullets
+    assert exp_lines == exp_bullets
+    assert "alex@example.com" not in result.profile.projects[0].description
+    assert "010-0199" not in result.profile.projects[0].description
+    assert "https://" not in result.profile.projects[0].description
+
+    assert scrub_multiline("Line 1\n\n  Line   2\t\thttps://example.com\nLine 3") == (
+        "Line 1\nLine 2\nLine 3"
+    )
+    null_desc = make_extracted(
+        projects=[make_project(name="Empty", description=None)],
+        experience=[make_experience(role="Empty", description=["Only bullet"])],
+    )
+    assert null_desc.projects[0].description == ""
+    assert null_desc.experience[0].description == "Only bullet"

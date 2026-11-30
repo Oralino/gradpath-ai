@@ -123,7 +123,7 @@ answers the run's model calls. `get_chat_model(tier, relay=channel)` returns a
 `BrowserRelayChatModel` (`providers/relay.py`); its `invoke` puts the prompt (OpenAI-style
 messages, the tier, and for structured steps the JSON schema) in the run's `RelayChannel` and the
 worker thread waits for the reply. Every relay request is a background run
-(`POST /api/relay/runs`, kinds `ask`, `job`, `plan`) in its own `RunStore` (2 slots, one per
+(`POST /api/relay/runs`, kinds `ask`, `job`, `plan`, `resume`; T-031) in its own `RunStore` (2 slots, one per
 user); the browser polls `GET /api/relay/runs/{id}` about once a second for progress and waiting
 prompts and posts each answer to `POST /api/relay/runs/{id}/replies`. The server strips a
 `<think>` block, validates structured replies (one retry, then the labelled fallback) and bounds
@@ -333,7 +333,10 @@ citations verified against retrieved ids. API endpoints so far: `GET /api/health
 `POST /api/career/prepare` (the workflow; synchronous; body `WorkflowInput`; errors mapped to
 fixed messages, including `GraphRecursionError` -> 500), `POST /api/profile/from-resume` (T-014:
 pasted resume text -> a draft `UserProfile` + notes; one fast-tier call, never traced, nothing
-stored; `profiles/resume.py`), and `POST /api/career/runs` + `GET /api/career/runs/{id}` (T-016:
+stored; `profiles/resume.py`), `POST /api/profile/extract-text` (T-032: memory-only text extraction
+from uploaded PDF/DOCX resumes up to 2 MB; magic-byte validation `%PDF-` / `PK\x03\x04`, DOCX zip-bomb check,
+max 10 PDF pages, runs in a worker thread off the event loop with concurrency capped at 2 via `limits.EXTRACT`,
+never written to disk or logged; `profiles/extract.py`), and `POST /api/career/runs` + `GET /api/career/runs/{id}` (T-016:
 the workflow in a background thread behind a uuid4 run id; the browser polls every 2 s for stage
 states and the result; `/api/assist` starts a run for the workflow route and returns `started`).
 Runs live in memory in one process (`workflows/runs.py`): deploy as a **single worker**, and know

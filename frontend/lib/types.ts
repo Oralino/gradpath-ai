@@ -187,11 +187,22 @@ export interface UserProfile {
   timeline_weeks?: number | null; // 1-52
 }
 
-// POST /api/profile/from-resume. The profile never has weekly_hours or timeline_weeks (a resume has
-// neither). notes is server text: render as React text only.
+// POST /api/profile/from-resume and POST /api/relay/runs (kind: "resume"). The profile never has
+// weekly_hours or timeline_weeks (a resume has neither). notes is server text: render as React text only.
+export interface ResumeRequest {
+  resume_text: string; // 100-15,000 chars
+}
+
 export interface ResumeImport {
   profile: UserProfile;
   notes: string[];
+}
+
+// POST /api/profile/extract-text (T-032): memory-only PDF/DOCX text extraction.
+export interface ExtractTextResponse {
+  text: string;
+  truncated: boolean;
+  pages: number | null;
 }
 
 export interface WorkflowInput {
@@ -362,7 +373,7 @@ export interface RunStatus {
 // ---------- /api/relay/runs (T-029 step 2, api/relay.py) ----------
 // A run whose model calls the browser answers on the visitor's own model (lib/relayRun.ts).
 
-export type RelayKind = "ask" | "job" | "plan";
+export type RelayKind = "ask" | "job" | "plan" | "resume";
 export type RelayTier = "fast" | "smart";
 
 export interface RelayMessage {
@@ -381,7 +392,8 @@ export interface RelayPrompt {
 export type RelayStart =
   | { kind: "ask"; request: AssistRequest }
   | { kind: "job"; request: AnalyzeRequest }
-  | { kind: "plan"; request: WorkflowInput };
+  | { kind: "plan"; request: WorkflowInput }
+  | { kind: "resume"; request: ResumeRequest };
 
 export interface RelayRunStatus {
   kind: RelayKind;
@@ -393,6 +405,7 @@ export interface RelayRunStatus {
   ask: AssistResponse | null;
   job: JobAnalysis | null;
   plan: CareerPrepResult | null;
+  resume?: ResumeImport | null;
   error: string | null; // fixed server text
 }
 

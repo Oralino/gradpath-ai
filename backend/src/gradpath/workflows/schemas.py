@@ -25,6 +25,9 @@ from gradpath.retrieval import Evidence
 # and the profile's total size, so one request can't push a huge prompt through the workflow
 # (free-tier Voyage and plan limits). Optional fields: the client omits them rather than sending "".
 ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+EducationText = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)
+]
 LongText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1200)]
 MAX_PROFILE_CHARS = 12_000  # about 3K tokens; the sample profile is ~1.6K characters
 MAX_JOB_DESCRIPTION_CHARS = 20_000  # same cap as POST /api/jobs/analyze
@@ -71,7 +74,7 @@ class UserProfile(BaseModel):
     profile_id: ShortText | None = None
     note: LongText | None = None
     name: ShortText | None = None
-    education: ShortText | None = None
+    education: EducationText | None = None
     skills: list[ShortText] = Field(default_factory=list, max_length=50)
     coursework: list[ShortText] = Field(default_factory=list, max_length=30)
     projects: list[ProjectEntry] = Field(default_factory=list, max_length=6)

@@ -9,6 +9,7 @@ import type {
   CareerPrepResult,
   ChatAnswer,
   ChatRequest,
+  ExtractTextResponse,
   Health,
   LiveCheck,
   Me,
@@ -113,7 +114,7 @@ export async function toApiError(response: Response): Promise<ApiError> {
     typeof body === "object" && body !== null ? (body as { code?: unknown }).code : undefined;
   const code = typeof rawCode === "string" && CODE_SHAPE.test(rawCode) ? rawCode : null;
   if (status === 422) {
-    return new ApiError("validation", status, MESSAGES.validation, fieldPaths(body), code);
+    return new ApiError("validation", status, fixedDetail(body) ?? MESSAGES.validation, fieldPaths(body), code);
   }
   const kind: ApiErrorKind =
     status === 503
@@ -182,6 +183,16 @@ export const api = {
     post<JobAnalysis>("/api/jobs/analyze", body, signal, true),
   importResume: (body: { resume_text: string }, signal?: AbortSignal) =>
     post<ResumeImport>("/api/profile/from-resume", body, signal, true),
+  extractResumeText: (file: File, signal?: AbortSignal) => {
+    const form = new FormData();
+    form.append("file", file);
+    return request<ExtractTextResponse>("/api/profile/extract-text", {
+      method: "POST",
+      body: form,
+      credentials: "same-origin",
+      signal,
+    });
+  },
   prepare: (body: WorkflowInput, signal?: AbortSignal) =>
     post<CareerPrepResult>("/api/career/prepare", body, signal, true),
   // Background run with live stages (T-016): 202 with a run id, or 503 busy.

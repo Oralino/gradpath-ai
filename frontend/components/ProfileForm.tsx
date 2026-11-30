@@ -7,13 +7,13 @@ import { ResumeImport } from "@/components/ResumeImport";
 import { StatusBadge } from "@/components/StatusBadge";
 import { primaryButton, secondaryButton, textButton } from "@/components/buttonStyles";
 import {
+  EDUCATION_MAX,
   LONG_MAX,
   MAX_COURSEWORK,
   MAX_EXPERIENCE,
   MAX_PROFILE_CHARS,
   MAX_PROJECTS,
   MAX_SKILLS,
-  SHORT_MAX,
   clearProfile,
   loadProfile,
   profileSize,
@@ -547,10 +547,12 @@ export function ProfileForm() {
         <Field
           id="education"
           label="Education"
+          rows={3}
           value={draft.education}
           onChange={(v) => setField({ education: v })}
           error={errors.education}
-          help={`Optional, up to ${SHORT_MAX} characters.`}
+          max={EDUCATION_MAX}
+          help={`Optional, one degree or program per line (up to ${EDUCATION_MAX} characters).`}
         />
         <Field
           id="skills"
