@@ -29,7 +29,7 @@ export const metadata: Metadata = {
 // Root layout: theme script, skip link, header, main, footer (DESIGN.md, Screens and
 // Accessibility), under the cold-start cover (WakeScreen, T-028). suppressHydrationWarning on <html> only: theme-init.js may set data-theme
 // before React hydrates, which is expected.
-// The CSP nonce (T-030) is injected by middleware via x-csp-nonce header; we read it here and
+// The CSP nonce (T-030) is injected by proxy.ts via the x-csp-nonce request header; we read it here and
 // apply it to the theme-init.js script tag so it passes the nonce check.
 // next/script with strategy="beforeInteractive" runs before hydration, same as the old sync script.
 export default async function RootLayout({ children }: LayoutProps<"/">) {
@@ -46,7 +46,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             strategy="beforeInteractive"
           />
         ) : (
-          // Fallback: when middleware doesn't run (e.g., static export), omit nonce.
+          // Fallback: when the proxy doesn't run (e.g., static export), omit nonce.
           // This path shouldn't happen in production but keeps the page working.
           <Script src="/theme-init.js" strategy="beforeInteractive" />
         )}

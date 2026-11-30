@@ -358,32 +358,44 @@ SECURITY_HEADERS = [
 # CSP for API responses (JSON only): no scripts, styles, frames, objects. Connect-src is not
 # needed because the API doesn't make external connections from the browser. The frontend's
 # CSP handles the local model connections. This CSP is strict and applies to all API replies.
-CSP_DIRECTIVES = "; ".join([
-    "default-src 'none'",
-    "script-src 'none'",
-    "style-src 'none'",
-    "img-src 'none'",
-    "font-src 'none'",
-    "connect-src 'none'",
-    "frame-src 'none'",
-    "object-src 'none'",
-    "base-uri 'none'",
-    "form-action 'none'",
-    "frame-ancestors 'none'",
-])
-
-# Header key: Content-Security-Policy-Report-Only during preview, Content-Security-Policy after
-import os
-CSP_HEADER_KEY = (
-    b"content-security-policy"
-    if os.environ.get("CSP_REPORT_ONLY", "true").lower() == "false"
-    else b"content-security-policy-report-only"
+CSP_DIRECTIVES = "; ".join(
+    [
+        "default-src 'none'",
+        "script-src 'none'",
+        "style-src 'none'",
+        "img-src 'none'",
+        "font-src 'none'",
+        "connect-src 'none'",
+        "frame-src 'none'",
+        "object-src 'none'",
+        "base-uri 'none'",
+        "form-action 'none'",
+        "frame-ancestors 'none'",
+    ]
 )
+
+CSP_HEADERS = {b"content-security-policy", b"content-security-policy-report-only"}
+
+
+def csp_header_key() -> bytes:
+    """Header key: Content-Security-Policy-Report-Only during preview,
+    Content-Security-Policy after.
+    """
+    return (
+        b"content-security-policy"
+        if os.environ.get("CSP_REPORT_ONLY", "true").lower() == "false"
+        else b"content-security-policy-report-only"
+    )
+
+
+CSP_HEADER_KEY = csp_header_key()
 
 
 class SecurityHeaders:
     """Add SECURITY_HEADERS and CSP to every HTTP response that doesn't already set them,
-    including the guards' own 403/413 replies (added by `create_app` outermost). Raw ASGI, like the guards."""
+    including the guards' own 403/413 replies (added by `create_app` outermost). Raw ASGI,
+    like the guards.
+    """
 
     def __init__(self, app) -> None:
         self.app = app
@@ -398,8 +410,8 @@ class SecurityHeaders:
                 present = {k.lower() for k, _ in message.get("headers") or []}
                 extra = [(k, v) for k, v in SECURITY_HEADERS if k not in present]
                 # Add CSP header if not already present
-                if CSP_HEADER_KEY not in present:
-                    extra.append((CSP_HEADER_KEY, CSP_DIRECTIVES.encode()))
+                if not (present & CSP_HEADERS):
+                    extra.append((csp_header_key(), CSP_DIRECTIVES.encode()))
                 message = {**message, "headers": [*(message.get("headers") or []), *extra]}
             await send(message)
 

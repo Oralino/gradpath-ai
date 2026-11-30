@@ -287,6 +287,7 @@ def test_every_reply_carries_the_browser_protections(path):
     assert reply.headers["x-frame-options"] == "DENY"
     assert reply.headers["x-content-type-options"] == "nosniff"
     assert reply.headers["referrer-policy"] == "strict-origin-when-cross-origin"
+    assert "content-security-policy-report-only" in reply.headers
 
 
 def test_the_guards_own_refusals_carry_them_too(guarded):
@@ -294,3 +295,4 @@ def test_the_guards_own_refusals_carry_them_too(guarded):
     assert reply.status_code == 403
     assert reply.headers["x-frame-options"] == "DENY"
     assert reply.headers["x-content-type-options"] == "nosniff"
+    assert "content-security-policy-report-only" in reply.headers

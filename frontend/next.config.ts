@@ -34,8 +34,8 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
-    // CSP is handled per-request by middleware (T-030) with a unique nonce per page.
-    // Only set other security headers here; CSP header would conflict with middleware's nonce.
+    // CSP is handled per-request by proxy.ts (T-030) with a unique nonce per page.
+    // Only set other security headers here; a CSP here would conflict with the proxy's nonce.
     return [{ source: "/:path*", headers: SECURITY_HEADERS }];
   },
   async rewrites() {
