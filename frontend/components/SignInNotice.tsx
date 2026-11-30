@@ -17,7 +17,7 @@ import { setSignIn, setSignInUnavailable, useLiveSession } from "@/lib/liveSessi
 import { useServerInfo } from "@/lib/serverInfo";
 
 export const SIGNIN_MESSAGES: Record<string, { tone: "ok" | "stopped"; text: string }> = {
-  ok: { tone: "ok", text: "Signed in with GitHub. Add your Anthropic API key to use live mode." },
+  ok: { tone: "ok", text: "Signed in with GitHub. Choose Claude or a local model to use live mode." },
   too_new: {
     tone: "stopped",
     text: "Your GitHub account is less than 30 days old, so it can't use live mode yet. You can still browse the recorded examples.",

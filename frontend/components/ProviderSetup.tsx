@@ -4,7 +4,7 @@
 // the "Set up live mode" row that replaces the submit row until live mode is ready, the strip at
 // the top of the form once it is (the Claude LiveStrip or the local-model strip), and the local
 // mode's "Use a model on this computer" button. They open the dialog in components/ProviderPicker.tsx
-// through lib/providerSession.ts. Used by Assistant, JobAnalysisView and PlanView.
+// through lib/providerSession.ts. Used by Assistant, JobAnalysisView, PlanView and ResumeImport.
 
 import { useEffect, useRef, useState } from "react";
 import { LiveStrip, stripSignOut, takePanelCleared } from "@/components/LivePanel";

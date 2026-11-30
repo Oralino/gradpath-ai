@@ -1,4 +1,5 @@
-"""Browser relay runs (T-029 step 2): Ask, Analyse a job and Plan on the visitor's own model.
+"""Browser relay runs (T-029 step 2, T-031): Ask, Analyse a job, Plan and Resume on the visitor's
+own model.
 
 `POST /api/relay/runs` starts a background run whose model calls are relayed to the browser
 (`providers/relay.py`); `GET /api/relay/runs/{id}` reports its progress plus the prompts waiting
@@ -29,10 +30,12 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from gradpath.api import limits
 from gradpath.api.deps import get_retrieval, relay_access, relay_owner
 from gradpath.api.jobs import AnalyzeRequest
+from gradpath.api.profile import ResumeRequest
 from gradpath.api.ratelimit import LIMITED, charge, ensure_room, limit
 from gradpath.api.runs import NOT_FOUND
 from gradpath.config import Settings, get_settings
 from gradpath.jobs import JobAnalysis, analyze_job
+from gradpath.profiles import ResumeImport, import_resume
 from gradpath.providers import get_chat_model
 from gradpath.providers.relay import (
     MAX_REPLY_CHARS,
@@ -102,7 +105,13 @@ class PlanStart(BaseModel):
     request: WorkflowInput
 
 
-RelayStart = Annotated[AskStart | JobStart | PlanStart, Field(discriminator="kind")]
+class ResumeStart(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    kind: Literal["resume"]
+    request: ResumeRequest
+
+
+RelayStart = Annotated[AskStart | JobStart | PlanStart | ResumeStart, Field(discriminator="kind")]
 
 
 class RelayStarted(BaseModel):
@@ -122,6 +131,7 @@ class RelayRunStatus(BaseModel):
     ask: AssistResponse | None = None
     job: JobAnalysis | None = None
     plan: CareerPrepResult | None = None
+    resume: ResumeImport | None = None
     error: str | None = None
 
 
@@ -162,7 +172,7 @@ def describe(exc: Exception) -> str | None:
 
 
 def build_work(
-    body: AskStart | JobStart | PlanStart,
+    body: AskStart | JobStart | PlanStart | ResumeStart,
     *,
     retrieval: RetrievalService,
     channel: RelayChannel,
@@ -171,7 +181,8 @@ def build_work(
 ) -> Work:
     """The run's work for its kind, with both tiers on the relay. A plan gets the relay time
     budget; an Ask the router sends to the workflow becomes a plan in the same run, counted
-    against the `workflow` limit only then (`charge_workflow`). Called by `start_run`."""
+    against the `workflow` limit only then (`charge_workflow`). Resume import uses the fast tier
+    with tracing forced off (`import_resume`). Called by `start_run`."""
     fast = get_chat_model("fast", relay=channel)
     smart = get_chat_model("smart", relay=channel)
     context = WorkflowContext(retrieval=retrieval, fast_llm=fast, smart_llm=smart)
@@ -191,6 +202,8 @@ def build_work(
         return lambda progress: analyze_job(body.request.job_description, retrieval, fast, smart)
     if isinstance(body, PlanStart):
         return lambda progress: plan(body.request, progress)
+    if isinstance(body, ResumeStart):
+        return lambda progress: import_resume(body.request.resume_text, fast)
 
     req = body.request
 

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import {
+  EDUCATION_MAX,
   PROFILE_STORAGE_KEY,
   clearProfile,
   loadProfile,
@@ -89,6 +90,14 @@ describe("validateProfile", () => {
     expect(validateProfile(base({ skills: many })).errors.skills).toBeTruthy();
     const course = Array.from({ length: 31 }, () => "x");
     expect(validateProfile(base({ coursework: course })).errors.coursework).toBeTruthy();
+  });
+
+  test("education allows multi-line text up to 500 characters", () => {
+    expect(EDUCATION_MAX).toBe(500);
+    const multiLine = "MSc Computer Science, State University\nBSc Software Engineering, Tech Institute";
+    expect(validateProfile(base({ education: multiLine })).errors.education).toBeUndefined();
+    expect(validateProfile(base({ education: "e".repeat(500) })).errors.education).toBeUndefined();
+    expect(validateProfile(base({ education: "e".repeat(501) })).errors.education).toMatch(/500 character limit/);
   });
 
   test("hours and weeks", () => {

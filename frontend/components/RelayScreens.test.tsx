@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Assistant } from "@/components/Assistant";
 import { JobAnalysisView } from "@/components/JobAnalysisView";
 import { ModeBadge } from "@/components/ModeBadge";
@@ -10,14 +10,29 @@ import { inMode, json, routeFetch } from "@/components/serverFixtures";
 import { resetForTests, setKey, setSignIn } from "@/lib/liveSession";
 import { confirmClaude, confirmLocal, resetProviderForTests, setConnection } from "@/lib/providerSession";
 import { RELAY_UNREADABLE } from "@/lib/useRelayRun";
-import type { AssistResponse, JobAnalysis, RelayRunStatus } from "@/lib/types";
+import type { AssistResponse, JobAnalysis, RelayRunStatus, ResumeImport } from "@/lib/types";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 const LATER = new Date(Date.now() + 3_600_000).toISOString();
 const RUN = "run-1";
 const POSTING = "p".repeat(80);
-const LEGACY = ["/api/assist", "/api/jobs/analyze", "/api/career/runs", "/api/career/prepare", "/api/chat"];
+const RESUME_MARKER = "UNIQUE-RELAY-RESUME";
+const RESUME_TEXT = `${RESUME_MARKER} ${"r".repeat(140)}`;
+const LEGACY = ["/api/assist", "/api/jobs/analyze", "/api/career/runs", "/api/career/prepare", "/api/chat", "/api/profile/from-resume"];
+
+const RESUME_IMPORTED: ResumeImport = {
+  profile: {
+    education: "BSc via relay",
+    skills: ["Go", "SQL"],
+    coursework: [],
+    projects: [{ name: "Relay App", description: "Built locally", technologies: ["Go"] }],
+    experience: [],
+    weekly_hours: null,
+    timeline_weeks: null,
+  },
+  notes: ["Kept the top skills."],
+};
 
 const JOB: JobAnalysis = {
   title: "Relay Backend Engineer",
@@ -298,12 +313,118 @@ describe("the rest of the picker", () => {
     expect(calls(fn)).toContain("/api/jobs/analyze");
   });
 
-  test("Profile: resume import stays on Claude and says so when a local model is chosen", () => {
+  test("Profile: live mode with no active provider shows Set up live mode offering Claude, Ollama, and llama.cpp", () => {
+    resetProviderForTests();
     routeFetch({ "/api/demo": () => json(200, []) });
-    render(inMode(<ProfileForm />, { mode: "live" }));
-    expect(
-      screen.getByText("Filling from a resume needs Claude (your API key). Your local model is used on Ask, Analyse a job and Plan."),
-    ).toBeTruthy();
-    expect(screen.getByRole("group", { name: "Use live mode" })).toBeTruthy();
+    live(<ProfileForm />);
+    document.querySelector("details")!.open = true;
+    expect(screen.queryByRole("button", { name: "Extract profile" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Set up live mode" }));
+    const dialog = screen.getByRole("dialog", { name: "Use live mode" });
+    expect(within(dialog).getByRole("radio", { name: /Claude \(your API key\)/ })).toBeTruthy();
+    expect(within(dialog).getByRole("radio", { name: /Ollama on this computer/ })).toBeTruthy();
+    expect(within(dialog).getByRole("radio", { name: /llama\.cpp on this computer/ })).toBeTruthy();
+  });
+
+  test.each([
+    ["ollama", "http://localhost:11434", "llama3.1:8b", "Ollama"],
+    ["llamacpp", "http://localhost:9931/v1", "qwen2.5-7b", "llama.cpp"],
+  ] as const)(
+    "Profile: %s extracts via POST /api/relay/runs (kind resume), fills the profile, clears the textarea, and never stores resume text",
+    async (server, base, model, label) => {
+      resetProviderForTests();
+      setConnection(server, base, [model]);
+      confirmLocal(server);
+      const fn = relayServer(() => status({ kind: "resume", status: "done", resume: RESUME_IMPORTED }));
+      live(<ProfileForm />);
+      document.querySelector("details")!.open = true;
+      expect(screen.getByText(new RegExp(`Using ${label} · ${model} on this computer, signed in as @octocat\\.`))).toBeTruthy();
+      fireEvent.change(screen.getByLabelText("Resume text"), { target: { value: RESUME_TEXT } });
+      fireEvent.click(screen.getByRole("button", { name: "Extract profile" }));
+      await screen.findByText("From your resume: review before saving");
+      expect(startBody(fn)).toEqual({ kind: "resume", request: { resume_text: RESUME_TEXT } });
+      neverLegacy(fn);
+      expect((screen.getByLabelText("Education") as HTMLInputElement).value).toBe("BSc via relay");
+      expect((screen.getByLabelText("Skills") as HTMLTextAreaElement).value).toBe("Go\nSQL");
+      expect((screen.getByLabelText("Resume text") as HTMLTextAreaElement).value).toBe("");
+      expect(JSON.stringify({ ...window.localStorage })).not.toContain(RESUME_MARKER);
+      expect(JSON.stringify({ ...window.sessionStorage })).not.toContain(RESUME_MARKER);
+    },
+  );
+
+  test("Profile: relay resume import shows working progress and respects the unsaved-edits replace dialog", async () => {
+    let done = false;
+    relayServer(() => (done ? status({ kind: "resume", status: "done", resume: RESUME_IMPORTED }) : status({ kind: "resume" })));
+    live(<ProfileForm />);
+    fireEvent.click(screen.getByRole("button", { name: "Start from blank" }));
+    fireEvent.change(screen.getByLabelText("Education"), { target: { value: "My unsaved degree" } });
+    document.querySelector("details")!.open = true;
+    fireEvent.change(screen.getByLabelText("Resume text"), { target: { value: RESUME_TEXT } });
+    fireEvent.click(screen.getByRole("button", { name: "Extract profile" }));
+    expect(await screen.findByRole("heading", { name: "Reading your resume with your model" })).toBeTruthy();
+    done = true;
+    const dialog = await waitFor(
+      () => {
+        const d = document.querySelector("dialog[aria-labelledby=replace-title]") as HTMLDialogElement;
+        expect(d.hasAttribute("open")).toBe(true);
+        return d;
+      },
+      { timeout: 3000 },
+    );
+    expect((screen.getByLabelText("Resume text") as HTMLTextAreaElement).value).toBe("");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Keep current" }));
+    expect((screen.getByLabelText("Education") as HTMLInputElement).value).toBe("My unsaved degree");
+
+    fireEvent.change(screen.getByLabelText("Resume text"), { target: { value: RESUME_TEXT } });
+    fireEvent.click(screen.getByRole("button", { name: "Extract profile" }));
+    await waitFor(() => expect(dialog.hasAttribute("open")).toBe(true));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Replace" }));
+    expect((screen.getByLabelText("Education") as HTMLInputElement).value).toBe("BSc via relay");
+  });
+
+  test("Profile: uploading a DOCX with Ollama extracts text via /api/profile/extract-text then runs relay kind resume", async () => {
+    const fn = routeFetch({
+      "/api/demo": () => json(200, []),
+      "/api/profile/extract-text": () => json(200, { text: RESUME_TEXT, truncated: false, pages: null }),
+      "/api/relay/runs": () => json(202, { run_id: RUN }),
+      [`/api/relay/runs/${RUN}`]: (init) =>
+        init.method === "DELETE"
+          ? new Response(null, { status: 204 })
+          : json(200, status({ kind: "resume", status: "done", resume: RESUME_IMPORTED })),
+    });
+    live(<ProfileForm />);
+    document.querySelector("details")!.open = true;
+    const input = screen.getByLabelText("Upload resume (PDF or DOCX)") as HTMLInputElement;
+    const docx = new File(["PK\x03\x04"], "resume.docx", {
+      type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    });
+    fireEvent.change(input, { target: { files: [docx] } });
+    await screen.findByText("From your resume: review before saving");
+    expect(calls(fn)).toContain("/api/profile/extract-text");
+    expect(startBody(fn)).toEqual({ kind: "resume", request: { resume_text: RESUME_TEXT } });
+    neverLegacy(fn);
+    expect(input.value).toBe("");
+    expect((screen.getByLabelText("Education") as HTMLTextAreaElement).value).toBe("BSc via relay");
+    expect(JSON.stringify({ ...window.localStorage })).not.toContain(RESUME_MARKER);
+    expect(JSON.stringify({ ...window.sessionStorage })).not.toContain(RESUME_MARKER);
+  });
+
+  test("Profile: selecting Claude calls POST /api/profile/from-resume instead of the relay", async () => {
+    resetProviderForTests();
+    setKey("sk-ant-abc");
+    confirmClaude();
+    const fn = routeFetch({
+      "/api/demo": () => json(200, []),
+      "/api/profile/from-resume": () => json(200, RESUME_IMPORTED),
+    });
+    live(<ProfileForm />);
+    document.querySelector("details")!.open = true;
+    expect(screen.getByText(/Live mode on, signed in as @octocat/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Resume text"), { target: { value: RESUME_TEXT } });
+    fireEvent.click(screen.getByRole("button", { name: "Extract profile" }));
+    await screen.findByText("From your resume: review before saving");
+    expect(calls(fn)).toContain("/api/profile/from-resume");
+    expect(calls(fn).some((url) => url.startsWith("/api/relay"))).toBe(false);
+    expect((screen.getByLabelText("Resume text") as HTMLTextAreaElement).value).toBe("");
   });
 });

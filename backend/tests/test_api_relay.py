@@ -5,6 +5,7 @@ schema, as the page will with a local model. No model, Voyage or network call is
 """
 
 import json
+import logging
 import re
 import threading
 import time
@@ -22,6 +23,7 @@ from gradpath.api.main import create_app
 from gradpath.api.relay import get_relay_store
 from gradpath.config import Settings
 from gradpath.jobs import JobAnalysis
+from gradpath.profiles import MAX_RESUME_CHARS, MIN_RESUME_CHARS
 from gradpath.workflows.graph import run_workflow
 from gradpath.workflows.runs import RunStore
 
@@ -40,6 +42,22 @@ def canned(prompt: dict) -> str | None:
     if title == "JobExtraction":
         return json.dumps({"title": "Backend Engineer", "seniority": "new_grad",
                            "responsibilities": ["Build APIs"], "requirements": []})  # fmt: skip
+    if title == "ExtractedProfile":
+        return json.dumps(
+            {
+                "education": "BSc Computer Science, 2026, alex@example.edu",
+                "skills": ["Python", "SQL"],
+                "coursework": ["Databases"],
+                "projects": [
+                    {
+                        "name": "Query Cache",
+                        "description": "Built an LRU cache in Python. Reach me at 555-123-4567.",
+                        "technologies": ["Python", "SQLite"],
+                    }
+                ],
+                "experience": [],
+            }
+        )
     return "<think>no idea</think>not json"  # e.g. the router's classifier: it falls back
 
 
@@ -124,6 +142,12 @@ JOB_BODY = {"kind": "job", "request": {"job_description": SAMPLE_JD}}
 JOB_RESULT = JobAnalysis(
     title="t", seniority="unknown", responsibilities=[], overview=None, requirements=[], stats={}
 )
+RESUME_SECRET = "UniqueResumeSecretPhrase991"
+SAMPLE_RESUME = (
+    f"BSc Computer Science 2026. Skills: Python, SQL, FastAPI. "
+    f"Built a Query Cache project using Python and SQLite ({RESUME_SECRET})."
+)
+RESUME_BODY = {"kind": "resume", "request": {"resume_text": SAMPLE_RESUME}}
 
 
 def plan_body() -> dict:
@@ -142,13 +166,107 @@ def test_an_ask_runs_through_the_browser(local):
     assert done["status"] == "done" and done["kind"] == "ask"
     assert done["ask"]["outcome"] == "answered"
     assert done["ask"]["answer"]["answer"] == "An index speeds up lookups."
-    assert done["job"] is None and done["plan"] is None and done["prompts"] == []
+    assert (
+        done["job"] is None
+        and done["plan"] is None
+        and done["resume"] is None
+        and done["prompts"] == []
+    )
 
 
 def test_a_job_analysis_runs_through_the_browser(local):
     r = local.post("/api/relay/runs", json=JOB_BODY)
     done = drive(local, r.json()["run_id"])
     assert done["status"] == "done" and done["job"]["title"] == "Backend Engineer"
+
+
+def test_a_resume_import_runs_through_the_browser_and_scrubs_without_logging(local, caplog):
+    seen_prompts: list[dict] = []
+
+    def answer(prompt: dict) -> str | None:
+        seen_prompts.append(prompt)
+        return canned(prompt)
+
+    with caplog.at_level(logging.DEBUG):
+        r = local.post("/api/relay/runs", json=RESUME_BODY)
+        assert r.status_code == 202
+        done = drive(local, r.json()["run_id"], answer=answer)
+
+    assert done["status"] == "done" and done["kind"] == "resume"
+    assert (
+        done["ask"] is None
+        and done["job"] is None
+        and done["plan"] is None
+        and done["prompts"] == []
+        and done["stages"] == []
+    )
+    assert len(seen_prompts) == 1
+    assert seen_prompts[0]["tier"] == "fast"
+    assert seen_prompts[0]["json_schema"]["title"] == "ExtractedProfile"
+    profile_data = done["resume"]["profile"]
+    assert profile_data["skills"] == ["Python", "SQL"]
+    assert profile_data["education"] == "BSc Computer Science, 2026"
+    assert "alex@example.edu" not in json.dumps(done["resume"])
+    assert "555-123-4567" not in json.dumps(done["resume"])
+    assert "resume import:" in caplog.text
+    assert "resume run finished: done, -," in caplog.text
+    assert RESUME_SECRET not in caplog.text
+
+
+def test_resume_relay_validates_bounds_and_extra_fields_without_echoing(local, caplog):
+    short_secret = "ShortResumeSecret771"
+    with caplog.at_level(logging.DEBUG):
+        too_short = local.post(
+            "/api/relay/runs", json={"kind": "resume", "request": {"resume_text": short_secret}}
+        )
+        spaces_only = local.post(
+            "/api/relay/runs",
+            json={"kind": "resume", "request": {"resume_text": " " * (MIN_RESUME_CHARS + 20)}},
+        )
+        too_long = local.post(
+            "/api/relay/runs",
+            json={"kind": "resume", "request": {"resume_text": "a" * (MAX_RESUME_CHARS + 1)}},
+        )
+        extra_outer = local.post(
+            "/api/relay/runs",
+            json={"kind": "resume", "request": {"resume_text": SAMPLE_RESUME}, "extra": 1},
+        )
+        extra_inner = local.post(
+            "/api/relay/runs",
+            json={"kind": "resume", "request": {"resume_text": SAMPLE_RESUME, "extra": 1}},
+        )
+
+    for resp in (too_short, spaces_only, too_long, extra_outer, extra_inner):
+        assert resp.status_code == 422
+    assert short_secret not in too_short.text
+    assert short_secret not in caplog.text
+
+
+def test_resume_relay_bad_output_fails_with_fixed_text(local, caplog):
+    bad_reply = "not json " + RESUME_SECRET
+    with caplog.at_level(logging.DEBUG):
+        r = local.post("/api/relay/runs", json=RESUME_BODY)
+        assert r.status_code == 202
+        done = drive(local, r.json()["run_id"], answer=lambda p: bad_reply)
+
+    assert done["status"] == "failed"
+    assert done["error"] == relay.RELAY_UNREADABLE
+    assert done["resume"] is None
+    assert RESUME_SECRET not in json.dumps(done)
+    assert RESUME_SECRET not in caplog.text
+
+
+def test_resume_relay_cancel_stops_run_and_frees_slot(local, store):
+    r = local.post("/api/relay/runs", json=RESUME_BODY)
+    assert r.status_code == 202
+    run_id = r.json()["run_id"]
+    first_prompt(local, run_id)
+    assert local.delete(f"/api/relay/runs/{run_id}").status_code == 204
+    finish(store, run_id)
+    done = local.get(f"/api/relay/runs/{run_id}").json()
+    assert done["status"] == "failed" and done["error"] == relay.RELAY_STOPPED
+    assert done["resume"] is None
+    assert store.refusal(None) is None
 
 
 def test_a_plan_reports_stages_and_uses_the_relay_budget(local, monkeypatch):
@@ -335,3 +453,13 @@ def test_polls_have_their_own_limit(limited, monkeypatch):
     run_id = limited.post("/api/relay/runs", json=JOB_BODY, headers=PASS).json()["run_id"]
     url = f"/api/relay/runs/{run_id}"
     assert [limited.get(url, headers=PASS).status_code for _ in range(3)] == [200, 200, 429]
+
+
+def test_resume_relay_needs_sign_in_and_charges_model_limit_only(limited):
+    assert limited.post("/api/relay/runs", json=RESUME_BODY, headers={}).status_code == 401
+    r = limited.post("/api/relay/runs", json=RESUME_BODY, headers=PASS)
+    assert r.status_code == 202
+    done = drive(limited, r.json()["run_id"], headers=PASS)
+    assert done["status"] == "done" and done["kind"] == "resume"
+    assert done["resume"]["profile"]["skills"] == ["Python", "SQL"]
+    assert (user_events("model"), user_events("workflow")) == (1, 0)

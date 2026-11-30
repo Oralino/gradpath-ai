@@ -2,6 +2,8 @@
 Finished work and releases, newest first; closed tickets are linked here. Open work is in `TASKS.md`.
 
 ## 2026-11-30
+- [T-032 PDF/DOCX resume upload & extraction](tickets/done/T-032-resume-upload-and-extraction.md): Added memory-only `POST /api/profile/extract-text` (2 MB cap, magic bytes, DOCX zip-bomb defense, 10-page PDF limit, `limits.EXTRACT` concurrency cap), multi-line Education (up to 500 chars), required `ExtractedProfile` schema fields, and verbatim multi-line Projects/Experience bullet extraction (`scrub_multiline()`). Tests: 1041 backend passed, 479 frontend passed.
+- [T-031 Local models in resume import](tickets/done/T-031-resume-local-providers.md): Extended `/api/relay/runs` (`kind="resume"`) and `ResumeImport.tsx` so Profile supports Claude, Ollama, and llama.cpp, plus updated `SignInNotice` copy.
 - [T-027 App INFO logs](tickets/done/T-027-app-info-logs.md): Configured the `gradpath` logger at INFO with a single stderr handler using uvicorn's `DefaultFormatter` (idempotent across app creations, caplog propagation preserved). Privacy audit of all 15 `log.info` call sites confirmed 0 leaks. Tests: 1011 passed, 1 skipped.
 - **PR #20 merged into `main` (`6076780`) and live on Render + Vercel:** Merged Milestone 9 (T-029 LLM provider layer) and T-030 (Content-Security-Policy). Render and Vercel production branches switched back to `main` and verified live. Production verification confirmed CSP Report-Only active with 0 violations; browser console warning for invalid `http://[::1]:*` in `connect-src` identified for cleanup on `fix/t-027-csp-polish`.
 

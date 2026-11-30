@@ -30,6 +30,14 @@ describe("toApiError", () => {
     expect(JSON.stringify(error)).not.toContain("my secret");
   });
 
+  test("422 with a fixed string detail keeps that message", async () => {
+    const detail = "Only PDF (.pdf) and Word (.docx) files are supported.";
+    const error = await toApiError(jsonResponse(422, { detail, code: "unsupported_file" }));
+    expect(error.kind).toBe("validation");
+    expect(error.message).toBe(detail);
+    expect(error.code).toBe("unsupported_file");
+  });
+
   test("503 shows the server's fixed busy message", async () => {
     const detail = "A preparation run is already in progress. Try again in a few minutes.";
     const error = await toApiError(jsonResponse(503, { detail }));
@@ -97,6 +105,29 @@ describe("importResume", () => {
     expect(fn.mock.calls[0][0]).toBe("/api/profile/from-resume");
     expect(fn.mock.calls[0][1].method).toBe("POST");
     expect(JSON.parse(fn.mock.calls[0][1].body as string)).toEqual({ resume_text: "my resume" });
+  });
+});
+
+describe("extractResumeText", () => {
+  test("posts FormData to /api/profile/extract-text without Content-Type JSON or X-Anthropic-Key", async () => {
+    const payload = { text: "Extracted resume text", truncated: false, pages: 2 };
+    const fn = vi.fn((_url: string, init: RequestInit) =>
+      init ? Promise.resolve(jsonResponse(200, payload)) : Promise.reject(new Error("no init")),
+    );
+    vi.stubGlobal("fetch", fn);
+    setKey("sk-ant-test-1111");
+    setSignIn(true, "octocat", new Date(Date.now() + 3_600_000).toISOString());
+    const file = new File(["%PDF-1.4"], "resume.pdf", { type: "application/pdf" });
+    expect(await api.extractResumeText(file)).toEqual(payload);
+    const [url, init] = fn.mock.calls[0];
+    expect(url).toBe("/api/profile/extract-text");
+    expect(init.method).toBe("POST");
+    expect(init.credentials).toBe("same-origin");
+    expect(init.body).toBeInstanceOf(FormData);
+    expect((init.body as FormData).get("file")).toBe(file);
+    const headers = Object.fromEntries(new Headers(init.headers).entries());
+    expect(headers["content-type"]).toBeUndefined();
+    expect(headers["x-anthropic-key"]).toBeUndefined();
   });
 });
 

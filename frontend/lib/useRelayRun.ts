@@ -4,8 +4,8 @@
 // untrusted model output, stopping runs). start() asks GradPath's server for a run
 // (api.relayStart), then a RelayDriver (lib/relayRun.ts) checks in every second and answers each
 // model call on the local server. In memory only: a reload or leaving the page stops the run
-// (pagehide and unmount DELETE it), so nothing is persisted. Used by Assistant, JobAnalysisView
-// and PlanView next to usePlanRun; the views are components/RelayRunView.tsx.
+// (pagehide and unmount DELETE it), so nothing is persisted. Used by Assistant, JobAnalysisView,
+// PlanView and ResumeImport next to usePlanRun; the views are components/RelayRunView.tsx.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError, MESSAGES } from "@/lib/api";
@@ -20,6 +20,7 @@ import type {
   RelayKind,
   RelayRunStatus,
   RelayStart,
+  ResumeImport,
   RunStage,
 } from "@/lib/types";
 
@@ -70,6 +71,7 @@ export interface RelayRun {
   ask: AssistResponse | null;
   job: JobAnalysis | null;
   plan: CareerPrepResult | null;
+  resume: ResumeImport | null;
   failure: string | null; // fixed text for failed / gone / unreachable
   error: ApiError | null; // for phase "error"
   announcement: string; // for the screen's polite live region
@@ -82,8 +84,14 @@ const START_HEADING: Record<RelayKind, string> = {
   ask: "Answering with your model",
   job: "Reading the posting with your model",
   plan: PROGRESS_HEADING,
+  resume: "Reading your resume with your model",
 };
-const DONE_HEADING: Record<RelayKind, string> = { ask: "Answer ready", job: "Analysis ready", plan: "Preparation plan" };
+const DONE_HEADING: Record<RelayKind, string> = {
+  ask: "Answer ready",
+  job: "Analysis ready",
+  plan: "Preparation plan",
+  resume: "Profile filled from your resume",
+};
 const LONG_WAIT_MINUTES = 2; // "Still waiting for your model, N minutes", every 2 minutes of one call
 
 /** The working view's heading per kind. Used by components/RelayRunView.tsx. */
@@ -97,9 +105,12 @@ export function describeStep(stages: RunStage[]): string {
   return index < 0 ? "" : `Your model is working on step ${index + 1}: ${stageLabel(stages[index].name)}`;
 }
 
-// The kind's result from a finished status (the server sets exactly one of the three).
+// The kind's result from a finished status (the server sets exactly one of the four).
 function resultOf(status: RelayRunStatus, kind: RelayKind) {
-  return kind === "ask" ? status.ask : kind === "job" ? status.job : status.plan;
+  if (kind === "ask") return status.ask;
+  if (kind === "job") return status.job;
+  if (kind === "plan") return status.plan;
+  return status.resume ?? null;
 }
 
 export function useRelayRun(): RelayRun {
@@ -110,6 +121,7 @@ export function useRelayRun(): RelayRun {
   const [ask, setAsk] = useState<AssistResponse | null>(null);
   const [job, setJob] = useState<JobAnalysis | null>(null);
   const [plan, setPlan] = useState<CareerPrepResult | null>(null);
+  const [resume, setResume] = useState<ResumeImport | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [announcement, setAnnouncement] = useState("");
@@ -133,6 +145,7 @@ export function useRelayRun(): RelayRun {
     setAsk(null);
     setJob(null);
     setPlan(null);
+    setResume(null);
     setFailure(null);
     setError(null);
     setAnnouncement("");
@@ -160,7 +173,8 @@ export function useRelayRun(): RelayRun {
       if (end.reason === "done" && result) {
         if (runKind === "ask") setAsk(status.ask);
         else if (runKind === "job") setJob(status.job);
-        else setPlan(status.plan);
+        else if (runKind === "plan") setPlan(status.plan);
+        else setResume(status.resume ?? null);
         setPhase("done");
         setAnnouncement(runKind === "plan" ? (PLAN_STATUS[status.plan?.status ?? "partial"]?.heading ?? DONE_HEADING.plan) : DONE_HEADING[runKind]);
       } else {
@@ -291,6 +305,7 @@ export function useRelayRun(): RelayRun {
     ask,
     job,
     plan,
+    resume,
     failure,
     error,
     announcement,

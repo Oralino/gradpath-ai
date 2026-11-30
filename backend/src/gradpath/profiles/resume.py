@@ -35,9 +35,11 @@ log = logging.getLogger(__name__)
 MIN_RESUME_CHARS = 100
 MAX_RESUME_CHARS = 15_000
 
-# Field limits from workflows/schemas.py (ShortText, LongText, list max_length).
+# Field limits from workflows/schemas.py (ShortText, EducationText, LongText, list max_length).
 SHORT = 200
+MAX_EDUCATION_CHARS = 500
 LONG = 1_200
+MAX_EDUCATION = 5
 MAX_SKILLS = 50
 MAX_COURSEWORK = 30
 MAX_PROJECTS = 6
@@ -55,13 +57,19 @@ Rules:
 - Copy facts only from the resume. Do not invent skills, projects, employers, dates or results.
 - Leave out contact details and identifiers even if they appear: no name, email, phone number,
   street address, links or social-media handles.
-- `education`: one line, for example "BSc Computer Science, expected 2026". Empty if none.
+- `education`: list of degrees, diplomas or programs, one entry per degree or program, for example
+  ["BSc Computer Science, expected 2026"]. Empty list [] if none.
 - `skills`: languages, frameworks, tools and techniques, one short item each.
 - `coursework`: course names, only if the resume lists them.
-- `projects`: a short name, one to three sentences on what was built and the student's own part,
-  and its technologies.
-- `experience`: the role, the organisation if given, and one to three sentences on the work.
-- Leave a field empty rather than guess."""
+- `projects`: extract EVERY project from any Projects section (a short name, its
+  technologies, and `description`: copy EVERY bullet point from the resume verbatim, one bullet
+  per line separated by `\n`; do NOT summarize, paraphrase, drop bullets, or invent details). Only
+  return [] if the resume genuinely has no projects.
+- `experience`: extract EVERY work, internship, research or teaching role from any Experience
+  section (the role, the organisation if given, and `description`: copy EVERY bullet point from
+  the resume verbatim, one bullet per line separated by `\n`; do NOT summarize, paraphrase, drop
+  bullets, or invent details). Only return [] if the resume genuinely has no experience.
+- Leave a field empty ("" or []) rather than guess."""
 
 
 def _empty_if_none(default):
@@ -69,31 +77,56 @@ def _empty_if_none(default):
     return BeforeValidator(lambda v: default() if v is None else v)
 
 
+def _education_list(value: object) -> object:
+    """Accept None, a single/multi-line string, or a list of strings for education."""
+    if value is None:
+        return []
+    if isinstance(value, str):
+        return [line for line in value.splitlines() if line.strip()]
+    return value
+
+
+def _description_text(value: object) -> object:
+    """Accept None, a string, or a list of bullet strings for multi-line descriptions."""
+    if value is None:
+        return ""
+    if isinstance(value, list):
+        return "\n".join("" if item is None else str(item) for item in value)
+    return value
+
+
 Text = Annotated[str, _empty_if_none(str)]
+DescriptionText = Annotated[str, BeforeValidator(_description_text)]
 
 
 class ExtractedProject(BaseModel):
-    name: Text = Field(default="", description="Short project name.")
-    description: Text = Field(default="", description="What was built and the student's own part.")
-    technologies: Annotated[list[Text], _empty_if_none(list)] = Field(default_factory=list)
+    name: Text = Field(description="Short project name.")
+    description: DescriptionText = Field(
+        description="Every bullet point from the resume verbatim, one per line separated by \\n."
+    )
+    technologies: Annotated[list[Text], _empty_if_none(list)]
 
 
 class ExtractedExperience(BaseModel):
-    role: Text = ""
-    organisation: Text = Field(default="", description="Empty if not given.")
-    description: Text = ""
+    role: Text
+    organisation: Text = Field(description="Empty string if not given.")
+    description: DescriptionText = Field(
+        description="Every bullet point from the resume verbatim, one per line separated by \\n."
+    )
 
 
 class ExtractedProfile(BaseModel):
-    """What the model returns: deliberately loose (no length limits), cleaned by `to_profile`."""
+    """What the model returns: deliberately loose (no length limits), cleaned by `to_profile`.
 
-    education: Text = ""
-    skills: Annotated[list[Text], _empty_if_none(list)] = Field(default_factory=list)
-    coursework: Annotated[list[Text], _empty_if_none(list)] = Field(default_factory=list)
-    projects: Annotated[list[ExtractedProject], _empty_if_none(list)] = Field(default_factory=list)
-    experience: Annotated[list[ExtractedExperience], _empty_if_none(list)] = Field(
-        default_factory=list
-    )
+    All five fields are required (no defaults) so structured output decoders do not skip later
+    fields such as `projects` and `experience`.
+    """
+
+    education: Annotated[list[Text], BeforeValidator(_education_list)]
+    skills: Annotated[list[Text], _empty_if_none(list)]
+    coursework: Annotated[list[Text], _empty_if_none(list)]
+    projects: Annotated[list[ExtractedProject], _empty_if_none(list)]
+    experience: Annotated[list[ExtractedExperience], _empty_if_none(list)]
 
 
 class ResumeImport(BaseModel):
@@ -130,6 +163,7 @@ _SPACES = re.compile(r"\s+")
 # Fields are at most 1,200 characters, so scrub never needs more than this; the cap keeps the
 # patterns above fast on a long unbroken run.
 _SCRUB_INPUT_CHARS = 2_000
+_MULTILINE_SCRUB_INPUT_CHARS = 4_000
 
 
 def _drop_phone(match: re.Match[str]) -> str:
@@ -138,13 +172,25 @@ def _drop_phone(match: re.Match[str]) -> str:
     return " " if 10 <= digits <= 15 and not _YEAR_RANGE.search(run) else run
 
 
-def scrub(text: str) -> str:
-    """Remove contact details and collapse whitespace. Used on every string `to_profile` keeps."""
-    text = text[:_SCRUB_INPUT_CHARS]
+def _clean_contacts(text: str) -> str:
     for pattern in _CONTACT:
         text = pattern.sub(" ", text)
-    text = _PHONE_RUN.sub(_drop_phone, text)
-    return _SPACES.sub(" ", text).strip(" ,;|·-")
+    return _PHONE_RUN.sub(_drop_phone, text)
+
+
+def scrub(text: str) -> str:
+    """Remove contact details and collapse whitespace. Used on single-line fields."""
+    return _SPACES.sub(" ", _clean_contacts(text[:_SCRUB_INPUT_CHARS])).strip(" ,;|·-")
+
+
+def scrub_multiline(text: str) -> str:
+    """Remove contact details line-by-line while preserving newlines between bullets."""
+    lines = []
+    for raw in text[:_MULTILINE_SCRUB_INPUT_CHARS].splitlines():
+        cleaned = _SPACES.sub(" ", _clean_contacts(raw[:_SCRUB_INPUT_CHARS])).strip(" ,;|·-")
+        if cleaned:
+            lines.append(cleaned)
+    return "\n".join(lines)
 
 
 def _cut(text: str, limit: int) -> str:
@@ -152,12 +198,14 @@ def _cut(text: str, limit: int) -> str:
     return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
 
 
-def _items(values: list[str], limit: int, label: str, notes: list[str]) -> list[str]:
-    """Scrubbed, de-duplicated (case-insensitive), non-empty short items, at most `limit`."""
+def _items(
+    values: list[str], limit: int, label: str, notes: list[str], *, item_limit: int = SHORT
+) -> list[str]:
+    """Scrubbed, de-duplicated (case-insensitive), non-empty items, at most `limit`."""
     seen: set[str] = set()
     out: list[str] = []
     for value in values:
-        item = _cut(scrub(value), SHORT)
+        item = _cut(scrub(value), item_limit)
         if item and item.lower() not in seen:
             seen.add(item.lower())
             out.append(item)
@@ -180,7 +228,7 @@ def to_profile(extracted: ExtractedProfile) -> ResumeImport:
     notes: list[str] = []
     projects = []
     for p in extracted.projects:
-        name, description = _cut(scrub(p.name), SHORT), _cut(scrub(p.description), LONG)
+        name, description = _cut(scrub(p.name), SHORT), _cut(scrub_multiline(p.description), LONG)
         if name and description:
             technologies = _items(
                 p.technologies, MAX_TECHNOLOGIES, f"technologies for {name}", notes
@@ -190,7 +238,7 @@ def to_profile(extracted: ExtractedProfile) -> ResumeImport:
             )
     experience = []
     for e in extracted.experience:
-        role, description = _cut(scrub(e.role), SHORT), _cut(scrub(e.description), LONG)
+        role, description = _cut(scrub(e.role), SHORT), _cut(scrub_multiline(e.description), LONG)
         if role and description:
             organisation = _cut(scrub(e.organisation), SHORT) or None
             experience.append(
@@ -203,8 +251,15 @@ def to_profile(extracted: ExtractedProfile) -> ResumeImport:
         notes.append(f"Kept the first {MAX_EXPERIENCE} roles of {len(experience)}.")
         experience = experience[:MAX_EXPERIENCE]
 
+    education_lines = _items(
+        extracted.education,
+        MAX_EDUCATION,
+        "education entries",
+        notes,
+        item_limit=MAX_EDUCATION_CHARS,
+    )
     profile = {
-        "education": _cut(scrub(extracted.education), SHORT) or None,
+        "education": _cut("\n".join(education_lines), MAX_EDUCATION_CHARS) or None,
         "skills": _items(extracted.skills, MAX_SKILLS, "skills", notes),
         "coursework": _items(extracted.coursework, MAX_COURSEWORK, "courses", notes),
         "projects": [ProjectEntry(**p) for p in projects],

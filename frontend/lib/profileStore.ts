@@ -8,6 +8,7 @@ import type { UserProfile } from "@/lib/types";
 export const PROFILE_STORAGE_KEY = "gradpath-profile";
 
 export const SHORT_MAX = 200;
+export const EDUCATION_MAX = 500;
 export const LONG_MAX = 1200;
 export const MAX_SKILLS = 50;
 export const MAX_COURSEWORK = 30;
@@ -168,7 +169,7 @@ export function validateProfile(profile: UserProfile): { errors: Record<string, 
     if (message) errors[key] = message;
   };
 
-  put("education", textError("Education", profile.education, SHORT_MAX, false));
+  put("education", textError("Education", profile.education, EDUCATION_MAX, false));
   put("skills", listError("skill", profile.skills, MAX_SKILLS));
   put("coursework", listError("coursework item", profile.coursework, MAX_COURSEWORK));
 
