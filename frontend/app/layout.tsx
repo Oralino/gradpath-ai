@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { Atkinson_Hyperlegible_Next } from "next/font/google";
+import Script from "next/script";
 import { SignInNotice } from "@/components/SignInNotice";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SourcesDate } from "@/components/SourcesDate";
@@ -27,12 +29,27 @@ export const metadata: Metadata = {
 // Root layout: theme script, skip link, header, main, footer (DESIGN.md, Screens and
 // Accessibility), under the cold-start cover (WakeScreen, T-028). suppressHydrationWarning on <html> only: theme-init.js may set data-theme
 // before React hydrates, which is expected.
-export default function RootLayout({ children }: LayoutProps<"/">) {
+// The CSP nonce (T-030) is injected by proxy.ts via the x-csp-nonce request header; we read it here and
+// apply it to the theme-init.js script tag so it passes the nonce check.
+// next/script with strategy="beforeInteractive" runs before hydration, same as the old sync script.
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const headersList = await headers();
+  const nonce = headersList.get("x-csp-nonce") ?? "";
+
   return (
     <html lang="en" className={`${atkinson.variable} motion-safe:scroll-smooth`} suppressHydrationWarning>
       <head>
-        {/* eslint-disable-next-line @next/next/no-sync-scripts -- must run before first paint */}
-        <script src="/theme-init.js" />
+        {nonce ? (
+          <Script
+            src="/theme-init.js"
+            nonce={nonce}
+            strategy="beforeInteractive"
+          />
+        ) : (
+          // Fallback: when the proxy doesn't run (e.g., static export), omit nonce.
+          // This path shouldn't happen in production but keeps the page working.
+          <Script src="/theme-init.js" strategy="beforeInteractive" />
+        )}
       </head>
       <body className="flex min-h-screen flex-col bg-paper font-sans text-body text-ink antialiased">
         <ServerInfoProvider>

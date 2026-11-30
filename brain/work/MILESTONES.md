@@ -315,6 +315,22 @@ passcode it shows what demo shows; with it and their own key, visitors use the f
 | 5. Checks on the deployed site | ✅ | Release checklist and secret scans; 7-day log scan; eval on the deployed index; Trivy in CI with two gates and a weekly run; security headers on pages and the API; separate Qdrant keys; a waking screen for the 43 s cold start ([T-028](tickets/done/T-028-wake-up-screen.md)) | The project's release gate, run against the real deployment | All clean; retrieval eval unchanged; 0 CRITICAL and no fixable HIGH in the image; restarts keep the search budget |
 | 6. README and docs | ✅ | Public README: the site link, what visitors can do, Sign in with GitHub, the waking screen, the deploy diagram, running locally and in Docker | The first thing an employer reads | Checked against the code; no private host names |
 
+## Milestone 9: LLM provider layer (in progress)
+*Ticket: `tickets/in-progress/T-029-llm-provider-layer.md` · branch `feat/t-029-provider-layer`*
+
+**Goal:** visitors pick how answers are generated: their own Claude key, a local Ollama or LM
+Studio server, or an open model in the browser (transformers.js; tested in step 4 and dropped:
+small browser models couldn't produce valid replies). The LangGraph workflow does not
+change; it only receives a chat model.
+
+| Step | Status | What we built | Why | Result |
+|---|---|---|---|---|
+| 1. Ollama and LM Studio on the server (local mode) | ✅ | `LLM_PROVIDER=ollama` (`ChatOllama`) and `lmstudio` (`ChatOpenAI` at LM Studio), JSON-schema structured output, libraries kept out of the API image | Free runs and evals on the owner's PC; the base for the relay | Smoke runs: `llama3.1:8b` through Ollama and `qwen2.5-7b-instruct` through LM Studio; plain and structured replies work |
+| 2. Browser relay | ✅ | `BrowserRelayChatModel` and `RelayChannel`; `/api/relay/runs` (start, poll, reply, stop) for Ask, Job and Plan; sign-in gate, one run per user, bounded waits | The server can't reach a visitor's `localhost`, so the browser answers the run's model calls | A full plan through the relay on Ollama (`llama3.1:8b`, a script as the browser): complete in 242 s |
+| 3. Provider picker + browser clients | ✅ | A pop-up picker (Claude key, Ollama, llama.cpp; LM Studio kept but hidden) and browser clients for each local server, this computer only | Visitors on the site use their own local model | Real Plans through the page: Ollama, and llama.cpp on Qwen2.5-7B and Qwen3.8-27B |
+| 4. transformers.js in a Web Worker | ❌ dropped | A throwaway test page (not committed) | Check whether a browser model could answer Ask and Analyse | Llama-3.2 1B and 3B: no reply passed the server's checks; with the JSON schema enforced, replies took 20-40 times longer and still failed |
+| 5. Deployed-site checks, docs, PR | ⏳ | | | |
+
 ## Milestones 4–8: what's next
 
 | # | Milestone | What it will do | Why it matters |

@@ -1,8 +1,9 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 import {
   CLIENT_IP_HEADER,
+  NONCE_HEADER,
   PROXY_SECRET_HEADER,
   config,
   forwardHeaders,
@@ -88,8 +89,78 @@ describe("usableSecret", () => {
 });
 
 describe("proxy", () => {
-  it("runs only on /api routes", () => {
-    expect(config.matcher).toBe("/api/:path*");
+  it("matches /api and pages, excluding static assets", () => {
+    expect(config.matcher).toContain("/api/:path*");
+    const pages = config.matcher.find((m) => m !== "/api/:path*") ?? "";
+    for (const name of ["_next/static", "_next/image", "favicon.ico", "robots.txt", "sitemap.xml", "theme-init.js"]) {
+      expect(pages).toContain(name);
+    }
+  });
+
+  it("leaves the proxy secret and nonce handling separate for /api", () => {
+    process.env.PROXY_SHARED_SECRET = SECRET;
+    try {
+      const response = proxy(
+        new NextRequest("https://site.example/api/health", {
+          headers: { "x-forwarded-for": "198.51.100.7" },
+        }),
+      );
+      expect(response.headers.get("x-middleware-request-" + PROXY_SECRET_HEADER)).toBe(SECRET);
+      expect(response.headers.get("x-middleware-request-" + CLIENT_IP_HEADER)).toBe("198.51.100.7");
+      expect(response.headers.get("x-middleware-request-" + NONCE_HEADER)).toBeNull();
+      expect(response.headers.get("content-security-policy-report-only")).toBeNull();
+    } finally {
+      delete process.env.PROXY_SHARED_SECRET;
+    }
+  });
+
+  describe("CSP on pages", () => {
+    const page = () => proxy(new NextRequest("https://site.example/"));
+    afterEach(() => {
+      delete process.env.CSP_REPORT_ONLY;
+    });
+
+    it("is report-only by default", () => {
+      const r = page();
+      expect(r.headers.get("content-security-policy-report-only")).toContain("script-src");
+      expect(r.headers.get("content-security-policy")).toBeNull();
+    });
+
+    it("enforces when CSP_REPORT_ONLY is false, read per request", () => {
+      process.env.CSP_REPORT_ONLY = "false";
+      const r = page();
+      expect(r.headers.get("content-security-policy")).toContain("script-src");
+      expect(r.headers.get("content-security-policy-report-only")).toBeNull();
+    });
+
+    it("replaces every {NONCE} with the request's nonce", () => {
+      const r = page();
+      const nonce = r.headers.get("x-middleware-request-" + NONCE_HEADER) ?? "";
+      const csp = r.headers.get("content-security-policy-report-only") ?? "";
+      expect(csp).not.toContain("{NONCE}");
+      expect(csp).toContain(`script-src 'nonce-${nonce}'`);
+      expect(csp).toContain(`style-src 'nonce-${nonce}'`);
+    });
+
+    it("uses a different nonce for each request", () => {
+      const nonces = new Set(
+        Array.from({ length: 20 }, () => page().headers.get("x-middleware-request-" + NONCE_HEADER)),
+      );
+      expect(nonces.size).toBe(20);
+    });
+
+    it("forwards the nonce and CSP on the request for headers() and Next", () => {
+      const r = page();
+      const nonce = r.headers.get("x-middleware-request-" + NONCE_HEADER);
+      expect(nonce).toBeTruthy();
+      expect(r.headers.get("x-middleware-request-content-security-policy-report-only")).toContain(
+        `'nonce-${nonce}'`,
+      );
+    });
+
+    it("never puts the nonce header on the response itself", () => {
+      expect(page().headers.get(NONCE_HEADER)).toBeNull();
+    });
   });
 
   it("never puts the secret on the response the browser gets", () => {

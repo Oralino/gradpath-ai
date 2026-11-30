@@ -30,6 +30,7 @@ from gradpath.api.jobs import router as jobs_router
 from gradpath.api.live import router as live_router
 from gradpath.api.profile import router as profile_router
 from gradpath.api.ratelimit import PROXY_SECRET_HEADER, from_site
+from gradpath.api.relay import router as relay_router
 from gradpath.api.runs import router as runs_router
 from gradpath.api.search import router as search_router
 from gradpath.config import REPO_ROOT, Settings, get_settings
@@ -172,7 +173,7 @@ def error_codes() -> dict[str, str]:
     """Every fixed error message the API sends, mapped to a stable machine-readable code, so the
     frontend can tell signed-out from bad-key from rate-limited without matching text (T-018
     step 9). Used by the error handlers; a test checks every raised detail has a code."""
-    from gradpath.api import auth, career, demo, deps, limits, live, ratelimit, runs, search
+    from gradpath.api import auth, career, demo, deps, limits, live, ratelimit, relay, runs, search
 
     return {
         deps.MODEL_ROUTES_OFF: "demo_mode",
@@ -193,6 +194,9 @@ def error_codes() -> dict[str, str]:
         limits.BUSY: "busy",
         career.BUSY: "busy",
         runs.NOT_FOUND: "run_not_found",
+        relay.RELAY_BUSY: "busy",
+        relay.OWNER_BUSY: "relay_owner_busy",
+        relay.PROMPT_GONE: "relay_prompt_gone",
         demo.NOT_FOUND: "recording_not_found",
         live.LIVE_OFF: "live_off",
         "Not Found": "not_found",
@@ -342,16 +346,56 @@ OPEN_ROUTES = {("GET", "/api/health")}
 # Browser protections on every API reply (T-020 step 5, SECURITY.md); the site sets the same three
 # on its pages (frontend/next.config.ts). Its headers() can't reach replies the site forwards from
 # here, so the API adds them itself; Vercel passes them through.
+# Content-Security-Policy (T-030): API responses are JSON only, no inline scripts/styles. The
+# frontend's CSP allows connect-src to localhost:* for local models; the API doesn't need that.
+# Report-Only phase first (CSP_REPORT_ONLY=true by default).
 SECURITY_HEADERS = [
     (b"x-frame-options", b"DENY"),
     (b"x-content-type-options", b"nosniff"),
     (b"referrer-policy", b"strict-origin-when-cross-origin"),
 ]
 
+# CSP for API responses (JSON only): no scripts, styles, frames, objects. Connect-src is not
+# needed because the API doesn't make external connections from the browser. The frontend's
+# CSP handles the local model connections. This CSP is strict and applies to all API replies.
+CSP_DIRECTIVES = "; ".join(
+    [
+        "default-src 'none'",
+        "script-src 'none'",
+        "style-src 'none'",
+        "img-src 'none'",
+        "font-src 'none'",
+        "connect-src 'none'",
+        "frame-src 'none'",
+        "object-src 'none'",
+        "base-uri 'none'",
+        "form-action 'none'",
+        "frame-ancestors 'none'",
+    ]
+)
+
+CSP_HEADERS = {b"content-security-policy", b"content-security-policy-report-only"}
+
+
+def csp_header_key() -> bytes:
+    """Header key: Content-Security-Policy-Report-Only during preview,
+    Content-Security-Policy after.
+    """
+    return (
+        b"content-security-policy"
+        if os.environ.get("CSP_REPORT_ONLY", "true").lower() == "false"
+        else b"content-security-policy-report-only"
+    )
+
+
+CSP_HEADER_KEY = csp_header_key()
+
 
 class SecurityHeaders:
-    """Add SECURITY_HEADERS to every HTTP response that doesn't already set them, including the
-    guards' own 403/413 replies (added by `create_app` outermost). Raw ASGI, like the guards."""
+    """Add SECURITY_HEADERS and CSP to every HTTP response that doesn't already set them,
+    including the guards' own 403/413 replies (added by `create_app` outermost). Raw ASGI,
+    like the guards.
+    """
 
     def __init__(self, app) -> None:
         self.app = app
@@ -365,6 +409,9 @@ class SecurityHeaders:
             if message["type"] == "http.response.start":
                 present = {k.lower() for k, _ in message.get("headers") or []}
                 extra = [(k, v) for k, v in SECURITY_HEADERS if k not in present]
+                # Add CSP header if not already present
+                if not (present & CSP_HEADERS):
+                    extra.append((csp_header_key(), CSP_DIRECTIVES.encode()))
                 message = {**message, "headers": [*(message.get("headers") or []), *extra]}
             await send(message)
 
@@ -512,6 +559,7 @@ def create_app(*, use_lifespan: bool = True) -> FastAPI:
     app.include_router(assist_router)
     app.include_router(profile_router)
     app.include_router(runs_router)
+    app.include_router(relay_router)
     app.include_router(demo_router)
     app.include_router(search_router)
     app.include_router(live_router)

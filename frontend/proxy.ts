@@ -61,11 +61,63 @@ export function usableSecret(raw: string | undefined): string | undefined {
   return undefined;
 }
 
-export function proxy(request: NextRequest) {
-  const secret = usableSecret(process.env.PROXY_SHARED_SECRET);
-  return NextResponse.next({ request: { headers: forwardHeaders(request.headers, secret) } });
+// Per-request CSP (T-030). Every {NONCE} below is replaced by a fresh nonce for each page request.
+const CSP_DIRECTIVES_TEMPLATE = [
+  "default-src 'self'",
+  "script-src 'nonce-{NONCE}' 'strict-dynamic'",
+  "style-src 'nonce-{NONCE}'",
+  "img-src 'self' data:",
+  "font-src 'self'",
+  "connect-src 'self' http://localhost:* http://127.0.0.1:* http://[::1]:*",
+  "frame-src 'none'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
+export const NONCE_HEADER = "x-csp-nonce";
+
+/** A fresh 128-bit random nonce, base64. Called by `proxy` once per page request. */
+export function generateNonce(): string {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  return btoa(String.fromCharCode(...bytes));
 }
 
+/** The CSP header name and value for one nonce. Reads CSP_REPORT_ONLY on each call (report-only
+ *  unless it is exactly "false"), so a setting change needs no module reload. */
+export function cspHeader(nonce: string): { name: string; value: string } {
+  const enforcing = process.env.CSP_REPORT_ONLY === "false";
+  return {
+    name: enforcing ? "Content-Security-Policy" : "Content-Security-Policy-Report-Only",
+    value: CSP_DIRECTIVES_TEMPLATE.replaceAll("{NONCE}", nonce),
+  };
+}
+
+/** Next.js Proxy entry. /api/* gets the secret and visitor address forwarded (no CSP: JSON
+ *  replies). Pages get a CSP with a per-request nonce, set on the request too: Next reads the
+ *  nonce from the request's CSP header to tag its own scripts, and layout.tsx reads x-csp-nonce
+ *  via headers(). The CSP is also set on the response for the browser. */
+export function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname.startsWith("/api/")) {
+    const secret = usableSecret(process.env.PROXY_SHARED_SECRET);
+    return NextResponse.next({ request: { headers: forwardHeaders(request.headers, secret) } });
+  }
+  const nonce = generateNonce();
+  const csp = cspHeader(nonce);
+  const headers = new Headers(request.headers);
+  headers.set(NONCE_HEADER, nonce);
+  headers.set(csp.name, csp.value);
+  const response = NextResponse.next({ request: { headers } });
+  response.headers.set(csp.name, csp.value);
+  return response;
+}
+
+// Pages and /api; not build output or the static files in public/.
 export const config = {
-  matcher: "/api/:path*",
+  matcher: [
+    "/api/:path*",
+    "/((?!api/|_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|theme-init.js).*)",
+  ],
 };

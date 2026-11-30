@@ -95,7 +95,43 @@ All LLM calls go through one factory that returns a LangChain chat model.
 |---|---|---|
 | `claude_code` | `ChatClaudeCode`: calls Claude through the Claude Agent SDK (bundles the Claude Code CLI), built-in tools and user settings off | Local runs on the owner's Pro plan; recording demo runs |
 | `anthropic_api` | `ChatAnthropic` with a server key or the visitor's key | Live mode |
+| `ollama` | `ChatOllama` (langchain-ollama) at `OLLAMA_BASE_URL` (default `http://localhost:11434`), no key | Local mode on the owner's PC: free runs and evals on a local model (T-029 step 1) |
+| `lmstudio` | `ChatOpenAI` (langchain-openai) at `LMSTUDIO_BASE_URL` (default `http://localhost:1234/v1`), a fixed placeholder key | Local mode, as for `ollama`, through LM Studio's OpenAI-compatible server |
+| `llamacpp` | `ChatOpenAI` at `LLAMACPP_BASE_URL` (default `http://localhost:9931/v1`, llama-server's port on the owner's build), a fixed placeholder key, `chat_template_kwargs.enable_thinking=false` on every call | Local mode, as for `ollama`, through llama.cpp's `llama-server`; it serves the one model it was started with, so the model names are labels (T-029 step 3) |
 | `fake` | LangChain fake chat model with canned responses | Tests |
+
+**Local model servers (T-029 step 1):** under `ollama` / `lmstudio` / `llamacpp`, `MODEL_FAST` and
+`MODEL_SMART` name local models (the same one may serve both tiers; a `claude-*` name is refused)
+and each call may take `LOCAL_LLM_TIMEOUT_S` (300 s). Structured output uses JSON-schema mode on
+all (Ollama's `format`, `response_format` for the OpenAI-style servers). The two libraries are in the `local`
+dependency group, so the API image leaves them out: they are imported only by
+`providers/local_servers.py`, which the factory loads only for these providers, and live mode
+refuses to start with them anyway. Visitors' local models on the deployed site go through the
+browser relay instead (T-029 step 2; the server can't reach a visitor's `localhost`).
+
+**Browser clients (T-029 step 3, `frontend/lib/localModels.ts`):** the picker offers Ollama and
+llama.cpp (`PICKER_SERVERS`); LM Studio's client is kept but not offered (owner decision
+2026-11-28), and a remembered LM Studio choice falls back to the default. Ollama uses its native
+API with `think: false`; llama.cpp and LM Studio use `/v1/models` and `/v1/chat/completions` with
+`response_format` json_schema, plus `chat_template_kwargs.enable_thinking=false` for llama.cpp.
+llama-server names a model by its file's full path, so the page shows only the file name
+(`modelLabel`) and sends the full name; names stay in the browser (never sent to GradPath).
+
+**Browser relay (T-029 step 2):** for a visitor's own local model the server can't call it
+(Render can't reach their `localhost`), so the browser
+answers the run's model calls. `get_chat_model(tier, relay=channel)` returns a
+`BrowserRelayChatModel` (`providers/relay.py`); its `invoke` puts the prompt (OpenAI-style
+messages, the tier, and for structured steps the JSON schema) in the run's `RelayChannel` and the
+worker thread waits for the reply. Every relay request is a background run
+(`POST /api/relay/runs`, kinds `ask`, `job`, `plan`) in its own `RunStore` (2 slots, one per
+user); the browser polls `GET /api/relay/runs/{id}` about once a second for progress and waiting
+prompts and posts each answer to `POST /api/relay/runs/{id}/replies`. The server strips a
+`<think>` block, validates structured replies (one retry, then the labelled fallback) and bounds
+every wait (`RELAY_REPLY_TIMEOUT_S` 420, `RELAY_IDLE_TIMEOUT_S` 90 (background tabs slow timers to about one a minute), `RELAY_TIME_BUDGET_S` 900).
+Live mode needs the GitHub sign-in and no key. The browser must keep polling while its model
+works (a generation can take minutes; 90 s without a poll stops the run); `DELETE /api/relay/runs/{id}` stops a run at once. Polling, not WebSockets: Vercel's `/api` rewrite
+carries no WebSockets and caps a request at 120 s. Threats and limits: SECURITY.md, "Browser
+relay".
 
 `APP_MODE` (T-018, owner decision 2026-11-20) picks one of three modes; the default is `demo`
 because it is the safe one for a server:

@@ -131,3 +131,118 @@ def test_a_preflight_gets_no_permission(app_and_calls):
     assert resp.status_code == 405
     assert not any(h.startswith("access-control-") for h in resp.headers)
     assert calls == []
+
+
+# --- Content-Security-Policy (T-030) ---------------------------------------------------------
+
+STRICT_DIRECTIVES = [
+    "default-src 'none'",
+    "script-src 'none'",
+    "style-src 'none'",
+    "img-src 'none'",
+    "font-src 'none'",
+    "connect-src 'none'",
+    "frame-src 'none'",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'none'",
+    "frame-ancestors 'none'",
+]
+
+
+def test_csp_report_only_by_default(app_and_calls):
+    """API responses set Content-Security-Policy-Report-Only by default with strict directives."""
+    c, _ = app_and_calls
+    resp = c.get("/api/health")
+    assert resp.status_code == 200
+    csp = resp.headers.get("content-security-policy-report-only")
+    assert csp == main_module.CSP_DIRECTIVES
+    assert "content-security-policy" not in resp.headers
+    for directive in STRICT_DIRECTIVES:
+        assert directive in csp
+
+
+def test_csp_switches_to_enforcing_when_env_false(monkeypatch):
+    """When CSP_REPORT_ONLY=false, Content-Security-Policy is set instead."""
+    monkeypatch.setenv("CSP_REPORT_ONLY", "false")
+    c = TestClient(create_app(use_lifespan=False))
+    resp = c.get("/api/health")
+    assert resp.status_code == 200
+    csp = resp.headers.get("content-security-policy")
+    assert csp == main_module.CSP_DIRECTIVES
+    assert "content-security-policy-report-only" not in resp.headers
+    for directive in STRICT_DIRECTIVES:
+        assert directive in csp
+
+
+@pytest.mark.parametrize(
+    ("report_only", "expected_header"),
+    [(True, "content-security-policy-report-only"), (False, "content-security-policy")],
+)
+def test_csp_on_origin_guard_403(app_and_calls, monkeypatch, report_only, expected_header):
+    """OriginCheck's 403 response carries the CSP header."""
+    monkeypatch.setenv("CSP_REPORT_ONLY", "true" if report_only else "false")
+    c, _ = app_and_calls
+    resp = c.post(
+        "/api/search", content=BODY, headers={"Origin": EVIL, "Content-Type": "application/json"}
+    )
+    assert resp.status_code == 403
+    assert resp.headers.get(expected_header) == main_module.CSP_DIRECTIVES
+    unexpected = "content-security-policy" if report_only else "content-security-policy-report-only"
+    assert unexpected not in resp.headers
+
+
+@pytest.mark.parametrize(
+    ("report_only", "expected_header"),
+    [(True, "content-security-policy-report-only"), (False, "content-security-policy")],
+)
+def test_csp_on_site_only_guard_403(monkeypatch, report_only, expected_header):
+    """SiteOnly's 403 response carries the CSP header."""
+    from pydantic import SecretStr
+
+    monkeypatch.setenv("CSP_REPORT_ONLY", "true" if report_only else "false")
+    s = Settings(_env_file=None, proxy_shared_secret=SecretStr("test-secret-" + "s" * 32))
+    monkeypatch.setattr(main_module, "get_settings", lambda: s)
+    c = TestClient(create_app(use_lifespan=False))
+    resp = c.get("/api/demo")
+    assert resp.status_code == 403
+    assert resp.headers.get(expected_header) == main_module.CSP_DIRECTIVES
+    unexpected = "content-security-policy" if report_only else "content-security-policy-report-only"
+    assert unexpected not in resp.headers
+
+
+@pytest.mark.parametrize("report_only", [True, False])
+def test_csp_does_not_overwrite_existing_csp(monkeypatch, report_only):
+    """If an existing CSP header is already present, SecurityHeaders preserves it
+    without duplicate.
+    """
+    from fastapi import FastAPI
+    from fastapi.responses import JSONResponse
+
+    from gradpath.api.main import SecurityHeaders
+
+    monkeypatch.setenv("CSP_REPORT_ONLY", "true" if report_only else "false")
+
+    custom_app = FastAPI()
+
+    @custom_app.get("/with-csp")
+    def with_csp():
+        return JSONResponse({"ok": True}, headers={"Content-Security-Policy": "default-src 'self'"})
+
+    @custom_app.get("/with-report-only")
+    def with_report_only():
+        return JSONResponse(
+            {"ok": True},
+            headers={"Content-Security-Policy-Report-Only": "default-src 'self'"},
+        )
+
+    wrapped = SecurityHeaders(custom_app)
+    c = TestClient(wrapped)
+
+    resp_csp = c.get("/with-csp")
+    assert resp_csp.headers["content-security-policy"] == "default-src 'self'"
+    assert "content-security-policy-report-only" not in resp_csp.headers
+
+    resp_ro = c.get("/with-report-only")
+    assert resp_ro.headers["content-security-policy-report-only"] == "default-src 'self'"
+    assert "content-security-policy" not in resp_ro.headers

@@ -1,6 +1,9 @@
 # DONE.md
 Finished work and releases, newest first; closed tickets are linked here. Open work is in `TASKS.md`.
 
+## 2026-11-29
+- [T-030 Content-Security-Policy](tickets/done/T-030-content-security-policy.md): Implemented nonce-based CSP for the frontend (middleware) and strict CSP for the backend API. Report-Only phase by default via CSP_REPORT_ONLY env var. Tests: backend 996 passed, frontend 455 passed, lint passes, typecheck passes.
+
 ## 2026-11-28
 - [T-020 Milestone 8, deploy](tickets/done/T-020-deploy.md): GradPath live at
   `gradpath-ai-phi.vercel.app` on free tiers (Vercel, Render running the API's Docker image,

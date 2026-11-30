@@ -15,7 +15,7 @@ const PROXY_TIMEOUT_MS = 330_000;
 // (clickjacking), no content-type guessing, and only the origin (never the path or query) sent to
 // sites the visitor follows a link to. HSTS comes from Vercel. /api replies set the same three in
 // the API itself (backend api/main.py SecurityHeaders): headers() doesn't reach an external
-// rewrite. A Content-Security-Policy is a separate, later decision.
+// rewrite.
 const SECURITY_HEADERS = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -34,6 +34,8 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
+    // CSP is handled per-request by proxy.ts (T-030) with a unique nonce per page.
+    // Only set other security headers here; a CSP here would conflict with the proxy's nonce.
     return [{ source: "/:path*", headers: SECURITY_HEADERS }];
   },
   async rewrites() {
