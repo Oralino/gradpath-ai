@@ -1,3 +1,4 @@
+import { ALL_PAYLOADS, PAYLOADS, expectNoInjection } from "@/components/injectionFixtures";
 import { inLocal, inMode, json, routeFetch, stubFetch } from "@/components/serverFixtures";
 import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -87,6 +88,32 @@ describe("fill from a resume", () => {
       expect(screen.getByRole("status").textContent).toMatch(/Profile filled from your resume/),
     );
     expect(window.localStorage.getItem(PROFILE_STORAGE_KEY)).toBeNull();
+  });
+
+  test("HTML and script payloads from a resume import fill the form only as text (T-040)", async () => {
+    const hostile: ResumeImport = {
+      profile: {
+        education: PAYLOADS[1],
+        skills: [PAYLOADS[0], PAYLOADS[2]],
+        coursework: [PAYLOADS[3]],
+        projects: [{ name: PAYLOADS[2], description: ALL_PAYLOADS, technologies: [PAYLOADS[4].slice(0, 200)] }],
+        experience: [{ role: PAYLOADS[0], organisation: PAYLOADS[1], description: ALL_PAYLOADS }],
+        weekly_hours: null,
+        timeline_weeks: null,
+      },
+      notes: [`Left out "${PAYLOADS[0]}" to fit the size limit.`],
+    };
+    mockFetch(async () => jsonResponse(200, hostile));
+    await renderForm();
+    paste(`${PAYLOADS.join(" ")} ${"r".repeat(150)}`);
+    click("Extract profile");
+    await screen.findByText("From your resume: review before saving");
+    document.querySelectorAll("details").forEach((d) => (d.open = true));
+    expectNoInjection();
+    expect((screen.getByLabelText("Education") as HTMLTextAreaElement).value).toBe(PAYLOADS[1]);
+    expect(screen.getByText(`Left out "${PAYLOADS[0]}" to fit the size limit.`)).toBeTruthy();
+    const descriptions = screen.getAllByLabelText("Description") as HTMLTextAreaElement[];
+    expect(descriptions.map((d) => d.value)).toEqual([ALL_PAYLOADS, ALL_PAYLOADS]);
   });
 
   test("the live region and panel are the same elements across the first import", async () => {
