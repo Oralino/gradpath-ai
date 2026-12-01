@@ -7,8 +7,8 @@ export default function AskPage() {
     <div className="flex max-w-3xl flex-col gap-4">
       <h1 className="text-display">Ask GradPath</h1>
       <p className="text-ink-muted">
-        Ask a backend preparation question, or paste a job posting and a profile to get a preparation
-        plan.
+        Ask a full-stack preparation question, or paste a job posting and a profile to get a
+        preparation plan.
       </p>
       <Assistant />
     </div>

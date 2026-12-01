@@ -31,7 +31,7 @@ are measured with a labelled evaluation set.
 ## What you can do
 | Screen | What it does |
 |---|---|
-| Ask (`/`) | Ask a backend preparation question and get an answer with citations, or a clear "not covered". Add a job posting and a profile and the router sends it to the full workflow instead. |
+| Ask (`/`) | Ask a full-stack preparation question and get an answer with citations, or a clear "not covered". Add a job posting and a profile and the router sends it to the full workflow instead. |
 | Analyse a job (`/job`) | Paste a posting: each requirement with its coverage in the knowledge base, the quote from the posting, a study note and its sources. |
 | Plan (`/plan`) | Posting + profile -> skills gap, roadmap with cited resources, interview questions. Runs in the background (1.5-5 min) with live stage progress; partial results are labelled as partial. |
 | Profile (`/profile`) | Your profile, kept only in this browser; can be filled from a PDF/DOCX resume or pasted resume text. Holds as many projects and roles as your resume lists, within a 20,000-character total. |

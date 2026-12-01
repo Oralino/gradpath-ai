@@ -3,5 +3,5 @@
 export const EXAMPLES = [
   "How do multicolumn indexes work in PostgreSQL?",
   "What makes an API endpoint idempotent?",
-  "How should a service shut down gracefully?",
+  "When should I use Server vs Client Components in Next.js?",
 ];

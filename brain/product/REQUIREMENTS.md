@@ -14,7 +14,7 @@ plan leads to a job.
 ## Users
 - **MVP:** a single user (the owner, and anyone visiting the deployed site). No accounts, no login.
 - **Later:** multi-user with accounts, once the single-user app works end to end.
-- First role focus: backend software engineering. Other roles later.
+- Role focus: new-grad full-stack software engineering (expanded from backend-only in T-041 to cover frontend, backend, security, cloud/DevOps, and AI engineering).
 
 ## MVP scope
 One end-to-end workflow done well: **job description + profile → preparation roadmap.**

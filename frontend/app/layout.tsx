@@ -23,7 +23,7 @@ const atkinson = Atkinson_Hyperlegible_Next({
 export const metadata: Metadata = {
   title: "GradPath",
   description:
-    "Preparation plans and cited answers for new-grad backend roles, from a curated knowledge base.",
+    "Preparation plans and cited answers for new-grad full-stack software engineering roles, from a curated knowledge base.",
 };
 
 // Root layout: theme script, skip link, header, main, footer (DESIGN.md, Screens and
