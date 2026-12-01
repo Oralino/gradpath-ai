@@ -328,6 +328,13 @@ Kubernetes, CI/CD, HTTP caching, RabbitMQ, Kafka, behavioural interviews and LLM
 (collection `ai_engineering`). Docs template markup (Hugo, Liquid, JSX) is stripped while cleaning.
 Corpus v3 (2026-11-21, T-023): 29 approved sources, 95 pages, 1,700 chunks; adds Prometheus
 (metrics, instrumentation, alerting) and OpenTelemetry (observability, logs, metrics, traces).
+Corpus v4 (2026-12-01, T-041): 50 approved sources, 157 pages, 3,657 chunks; adds Kubernetes pod
+lifecycle/probes, PostgreSQL locking/`EXPLAIN`/`SELECT`, GitHub Actions triggers, Kafka design/consumers,
+OWASP Auth/OAuth2/JWT + API Top 10 details, MDN CORS/cookies/CSP/networking/TLS/accessibility, Python
+concurrency (`asyncio`/`concurrent.futures`), Linux CLI, TypeScript/React/Next.js (`frontend_engineering`
+collection), Node.js async, Go (`Effective Go`), GraphQL, gRPC, LangGraph workflows/persistence,
+Hugging Face Agents Course, and `pgvector`. MDX comments (`{/* ... */}`) stripped outside code fences
+in `clean.py`.
 
 Retrieval (built): `RetrievalService.search` -> top-k chunks above `retrieval_min_score` (0.45,
 probe-calibrated), optional metadata filters and per-document cap; `insufficient` when none qualify.

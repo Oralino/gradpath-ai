@@ -1,0 +1,4795 @@
+{
+  "run_at": "2026-12-01 23:31 UTC",
+  "config": {
+    "dataset": "retrieval_questions.jsonl",
+    "dataset_sha256": "4d0cf37264b1",
+    "embed_model": "voyage-4",
+    "collection": "gradpath_kb",
+    "chunks": 3657,
+    "chunk_size": 1200,
+    "chunk_overlap": 150,
+    "search": "semantic (cosine)",
+    "threshold": 0.45,
+    "max_per_document": null
+  },
+  "summary": {
+    "covered": 45,
+    "uncovered": 12,
+    "recall": {
+      "1": 0.8888888888888888,
+      "3": 0.9222222222222223,
+      "5": 0.9555555555555556,
+      "10": 0.9777777777777777
+    },
+    "precision": {
+      "1": 0.9555555555555556,
+      "3": 0.7185185185185186,
+      "5": 0.6177777777777778,
+      "10": 0.4711111111111111
+    },
+    "mrr": {
+      "1": 0.9555555555555556,
+      "3": 0.9666666666666667,
+      "5": 0.9722222222222222,
+      "10": 0.9722222222222222
+    },
+    "recall_after_threshold": {
+      "1": 0.8666666666666667,
+      "3": 0.9,
+      "5": 0.9333333333333333,
+      "10": 0.9555555555555556
+    },
+    "threshold": 0.45,
+    "covered_kept": 0.9777777777777777,
+    "uncovered_rejected": 0.75,
+    "lowest_covered_best": 0.39260701628564,
+    "highest_uncovered_best": 0.520412974276563,
+    "recall_by_tag": {
+      "acronym": 1.0,
+      "career": 0.8333333333333334,
+      "concept": 1.0,
+      "exact_term": 1.0,
+      "how_to": 1.0,
+      "interview": 1.0,
+      "job_requirement": 1.0,
+      "multi_source": 0.6666666666666666,
+      "near_domain": 0.9375,
+      "number": 1.0,
+      "paraphrase": 0.8571428571428571,
+      "security": 0.875
+    },
+    "embed_seconds": 0.82,
+    "search_ms_per_question": 7.1,
+    "extra_ms_p50": null,
+    "extra_ms_p95": null
+  },
+  "threshold_sweep": [
+    {
+      "threshold": 0.3,
+      "covered_kept": 1.0,
+      "uncovered_rejected": 0.08333333333333333
+    },
+    {
+      "threshold": 0.35,
+      "covered_kept": 1.0,
+      "uncovered_rejected": 0.3333333333333333
+    },
+    {
+      "threshold": 0.4,
+      "covered_kept": 0.9777777777777777,
+      "uncovered_rejected": 0.5833333333333334
+    },
+    {
+      "threshold": 0.45,
+      "covered_kept": 0.9777777777777777,
+      "uncovered_rejected": 0.75
+    },
+    {
+      "threshold": 0.5,
+      "covered_kept": 0.9777777777777777,
+      "uncovered_rejected": 0.9166666666666666
+    },
+    {
+      "threshold": 0.55,
+      "covered_kept": 0.9555555555555556,
+      "uncovered_rejected": 1.0
+    },
+    {
+      "threshold": 0.6,
+      "covered_kept": 0.8444444444444444,
+      "uncovered_rejected": 1.0
+    }
+  ],
+  "questions": [
+    {
+      "id": "q-001",
+      "question": "What is a database index and when should I use one?",
+      "covered": true,
+      "tags": [
+        "paraphrase",
+        "multi_source"
+      ],
+      "best_score": 0.6877413697762982,
+      "first_relevant_rank": 1,
+      "recall": {
+        "1": 0.5,
+        "3": 0.5,
+        "5": 0.5,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 1.0,
+        "3": 0.6666666666666666,
+        "5": 0.6,
+        "10": 0.4
+      },
+      "reciprocal_rank": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall_after_threshold": {
+        "1": 0.5,
+        "3": 0.5,
+        "5": 0.5,
+        "10": 1.0
+      },
+      "ranked": [
+        {
+          "chunk_id": "db-postgres-indexes:0:1",
+          "score": 0.6877,
+          "relevant": true
+        },
+        {
+          "chunk_id": "db-postgres-indexes:0:2",
+          "score": 0.6796,
+          "relevant": true
+        },
+        {
+          "chunk_id": "db-sqlite-query-planner:0:6",
+          "score": 0.6442,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-postgres-indexes:0:3",
+          "score": 0.6187,
+          "relevant": true
+        },
+        {
+          "chunk_id": "db-sqlite-query-planner:0:11",
+          "score": 0.6148,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-sqlite-query-planner:0:7",
+          "score": 0.6126,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-postgres-indexes:2:7",
+          "score": 0.6091,
+          "relevant": true
+        },
+        {
+          "chunk_id": "db-sqlite-query-planner:0:15",
+          "score": 0.5996,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-system-design-primer:0:92",
+          "score": 0.5981,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-sqlite-query-planner:0:14",
+          "score": 0.5981,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-002",
+      "question": "When does a multicolumn index help a query, and does the column order matter?",
+      "covered": true,
+      "tags": [
+        "multi_source"
+      ],
+      "best_score": 0.6118949319070408,
+      "first_relevant_rank": 1,
+      "recall": {
+        "1": 0.5,
+        "3": 0.5,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 1.0,
+        "3": 0.6666666666666666,
+        "5": 0.8,
+        "10": 0.5
+      },
+      "reciprocal_rank": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall_after_threshold": {
+        "1": 0.5,
+        "3": 0.5,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "ranked": [
+        {
+          "chunk_id": "db-postgres-indexes:2:7",
+          "score": 0.6119,
+          "relevant": true
+        },
+        {
+          "chunk_id": "db-postgres-indexes:2:2",
+          "score": 0.6002,
+          "relevant": true
+        },
+        {
+          "chunk_id": "db-sqlite-query-planner:0:26",
+          "score": 0.5952,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-sqlite-query-planner:0:13",
+          "score": 0.5762,
+          "relevant": true
+        },
+        {
+          "chunk_id": "db-postgres-indexes:2:6",
+          "score": 0.565,
+          "relevant": true
+        },
+        {
+          "chunk_id": "db-sqlite-query-planner:0:27",
+          "score": 0.5515,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-sqlite-query-planner:0:14",
+          "score": 0.5494,
+          "relevant": true
+        },
+        {
+          "chunk_id": "db-sqlite-query-planner:0:29",
+          "score": 0.5387,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-sqlite-query-planner:0:17",
+          "score": 0.5266,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-sqlite-query-planner:0:22",
+          "score": 0.5072,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-003",
+      "question": "What is a covering index?",
+      "covered": true,
+      "tags": [
+        "exact_term"
+      ],
+      "best_score": 0.604367414076645,
+      "first_relevant_rank": 1,
+      "recall": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 1.0,
+        "3": 0.6666666666666666,
+        "5": 0.4,
+        "10": 0.2
+      },
+      "reciprocal_rank": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall_after_threshold": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "ranked": [
+        {
+          "chunk_id": "db-sqlite-query-planner:0:15",
+          "score": 0.6044,
+          "relevant": true
+        },
+        {
+          "chunk_id": "db-sqlite-query-planner:0:16",
+          "score": 0.5914,
+          "relevant": true
+        },
+        {
+          "chunk_id": "db-sqlite-query-planner:0:24",
+          "score": 0.5878,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-sqlite-query-planner:0:28",
+          "score": 0.5618,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-postgres-indexes:0:1",
+          "score": 0.514,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-sqlite-query-planner:0:6",
+          "score": 0.5011,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-postgres-indexes:2:3",
+          "score": 0.4919,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-postgres-indexes:2:4",
+          "score": 0.491,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-postgres-indexes:2:2",
+          "score": 0.4789,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-sqlite-query-planner:0:29",
+          "score": 0.4736,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-004",
+      "question": "What is the difference between B-tree, hash and GIN indexes in PostgreSQL?",
+      "covered": true,
+      "tags": [
+        "exact_term"
+      ],
+      "best_score": 0.6949110834143315,
+      "first_relevant_rank": 1,
+      "recall": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 1.0,
+        "3": 0.6666666666666666,
+        "5": 0.8,
+        "10": 0.7
+      },
+      "reciprocal_rank": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall_after_threshold": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "ranked": [
+        {
+          "chunk_id": "db-postgres-indexes:1:1",
+          "score": 0.6949,
+          "relevant": true
+        },
+        {
+          "chunk_id": "db-postgres-indexes:2:6",
+          "score": 0.6527,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-postgres-indexes:1:8",
+          "score": 0.6504,
+          "relevant": true
+        },
+        {
+          "chunk_id": "db-postgres-indexes:1:9",
+          "score": 0.6311,
+          "relevant": true
+        },
+        {
+          "chunk_id": "db-postgres-indexes:1:2",
+          "score": 0.6011,
+          "relevant": true
+        },
+        {
+          "chunk_id": "db-postgres-indexes:1:5",
+          "score": 0.589,
+          "relevant": true
+        },
+        {
+          "chunk_id": "db-postgres-indexes:1:7",
+          "score": 0.5811,
+          "relevant": true
+        },
+        {
+          "chunk_id": "db-postgres-indexes:2:1",
+          "score": 0.5793,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-postgres-indexes:1:4",
+          "score": 0.5695,
+          "relevant": true
+        },
+        {
+          "chunk_id": "ai-pgvector-search:0:7",
+          "score": 0.5444,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-005",
+      "question": "How can I check whether PostgreSQL is actually using my index?",
+      "covered": true,
+      "tags": [
+        "paraphrase"
+      ],
+      "best_score": 0.6827074352168947,
+      "first_relevant_rank": 1,
+      "recall": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 1.0,
+        "3": 0.6666666666666666,
+        "5": 0.6,
+        "10": 0.4
+      },
+      "reciprocal_rank": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall_after_threshold": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "ranked": [
+        {
+          "chunk_id": "db-postgres-indexes:3:1",
+          "score": 0.6827,
+          "relevant": true
+        },
+        {
+          "chunk_id": "db-postgres-indexes:3:4",
+          "score": 0.6779,
+          "relevant": true
+        },
+        {
+          "chunk_id": "ai-pgvector-search:0:39",
+          "score": 0.6424,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-postgres-indexes:3:2",
+          "score": 0.6099,
+          "relevant": true
+        },
+        {
+          "chunk_id": "db-postgres-indexes:0:3",
+          "score": 0.6017,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-postgres-locking-explain:1:44",
+          "score": 0.5767,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-postgres-indexes:3:5",
+          "score": 0.5713,
+          "relevant": true
+        },
+        {
+          "chunk_id": "db-postgres-locking-explain:1:43",
+          "score": 0.5615,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-postgres-locking-explain:1:40",
+          "score": 0.5581,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-postgres-locking-explain:1:41",
+          "score": 0.5521,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-006",
+      "question": "What is MVCC?",
+      "covered": true,
+      "tags": [
+        "exact_term",
+        "acronym"
+      ],
+      "best_score": 0.5673762306185752,
+      "first_relevant_rank": 1,
+      "recall": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 1.0,
+        "3": 0.6666666666666666,
+        "5": 0.4,
+        "10": 0.2
+      },
+      "reciprocal_rank": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall_after_threshold": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "ranked": [
+        {
+          "chunk_id": "db-postgres-mvcc:0:1",
+          "score": 0.5674,
+          "relevant": true
+        },
+        {
+          "chunk_id": "db-postgres-mvcc:0:2",
+          "score": 0.5248,
+          "relevant": true
+        },
+        {
+          "chunk_id": "db-postgres-locking-explain:0:15",
+          "score": 0.4529,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-postgres-locking-explain:0:1",
+          "score": 0.4429,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-postgres-mvcc:1:25",
+          "score": 0.4187,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-system-design-primer:0:45",
+          "score": 0.4166,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-postgres-mvcc:1:1",
+          "score": 0.4064,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-postgres-mvcc:1:18",
+          "score": 0.4021,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-system-design-primer:0:83",
+          "score": 0.3982,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-postgres-mvcc:1:17",
+          "score": 0.398,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-007",
+      "question": "What is the difference between Read Committed and Repeatable Read isolation?",
+      "covered": true,
+      "tags": [
+        "exact_term"
+      ],
+      "best_score": 0.709448162019938,
+      "first_relevant_rank": 1,
+      "recall": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "reciprocal_rank": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall_after_threshold": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "ranked": [
+        {
+          "chunk_id": "db-postgres-mvcc:1:14",
+          "score": 0.7094,
+          "relevant": true
+        },
+        {
+          "chunk_id": "db-postgres-mvcc:1:18",
+          "score": 0.6523,
+          "relevant": true
+        },
+        {
+          "chunk_id": "db-postgres-mvcc:1:17",
+          "score": 0.6311,
+          "relevant": true
+        },
+        {
+          "chunk_id": "db-postgres-mvcc:1:19",
+          "score": 0.6165,
+          "relevant": true
+        },
+        {
+          "chunk_id": "db-postgres-mvcc:1:1",
+          "score": 0.6163,
+          "relevant": true
+        },
+        {
+          "chunk_id": "db-postgres-mvcc:1:2",
+          "score": 0.6095,
+          "relevant": true
+        },
+        {
+          "chunk_id": "db-postgres-mvcc:1:13",
+          "score": 0.6034,
+          "relevant": true
+        },
+        {
+          "chunk_id": "db-postgres-mvcc:1:20",
+          "score": 0.6029,
+          "relevant": true
+        },
+        {
+          "chunk_id": "db-postgres-mvcc:1:21",
+          "score": 0.6014,
+          "relevant": true
+        },
+        {
+          "chunk_id": "db-postgres-mvcc:1:5",
+          "score": 0.5973,
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "q-008",
+      "question": "What does HTTP status 429 mean and how should a client react?",
+      "covered": true,
+      "tags": [
+        "exact_term",
+        "number"
+      ],
+      "best_score": 0.619600288968045,
+      "first_relevant_rank": 1,
+      "recall": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 0.6,
+        "10": 0.6
+      },
+      "reciprocal_rank": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall_after_threshold": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "ranked": [
+        {
+          "chunk_id": "fund-mdn-http-status:0:12",
+          "score": 0.6196,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fund-mdn-http-status:0:9",
+          "score": 0.4931,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fund-mdn-http-status:0:7",
+          "score": 0.4827,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fund-mdn-http-status:0:14",
+          "score": 0.4716,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-mdn-http-status:0:16",
+          "score": 0.4682,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-mdn-http-status:0:11",
+          "score": 0.4659,
+          "relevant": true
+        },
+        {
+          "chunk_id": "be-system-design-primer:0:119",
+          "score": 0.4646,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-mdn-http-status:0:8",
+          "score": 0.4619,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fund-mdn-http-status:0:10",
+          "score": 0.4583,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fund-mdn-http-status:0:15",
+          "score": 0.4413,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-009",
+      "question": "HTTP is stateless, so how do websites keep me logged in?",
+      "covered": true,
+      "tags": [
+        "paraphrase"
+      ],
+      "best_score": 0.6051536570404167,
+      "first_relevant_rank": 1,
+      "recall": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 1.0,
+        "3": 0.3333333333333333,
+        "5": 0.2,
+        "10": 0.1
+      },
+      "reciprocal_rank": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall_after_threshold": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "ranked": [
+        {
+          "chunk_id": "fund-mdn-http-overview:0:8",
+          "score": 0.6052,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fund-mdn-http-overview:0:12",
+          "score": 0.6023,
+          "relevant": false
+        },
+        {
+          "chunk_id": "sec-mdn-web-security-cors:1:1",
+          "score": 0.582,
+          "relevant": false
+        },
+        {
+          "chunk_id": "sec-mdn-web-security-cors:1:0",
+          "score": 0.5657,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-twelve-factor:5:2",
+          "score": 0.525,
+          "relevant": false
+        },
+        {
+          "chunk_id": "sec-mdn-web-security-cors:1:11",
+          "score": 0.518,
+          "relevant": false
+        },
+        {
+          "chunk_id": "sec-mdn-web-security-cors:1:12",
+          "score": 0.5115,
+          "relevant": false
+        },
+        {
+          "chunk_id": "sec-mdn-web-security-cors:1:19",
+          "score": 0.5115,
+          "relevant": false
+        },
+        {
+          "chunk_id": "sec-mdn-web-security-cors:1:15",
+          "score": 0.5107,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-mdn-http-overview:0:11",
+          "score": 0.5064,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-010",
+      "question": "How should I version a REST API?",
+      "covered": true,
+      "tags": [
+        "job_requirement"
+      ],
+      "best_score": 0.608474705057344,
+      "first_relevant_rank": 1,
+      "recall": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 1.0,
+        "3": 0.6666666666666666,
+        "5": 0.6,
+        "10": 0.3
+      },
+      "reciprocal_rank": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall_after_threshold": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "ranked": [
+        {
+          "chunk_id": "fund-ms-rest-guidelines:0:64",
+          "score": 0.6085,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fund-ms-rest-guidelines:0:63",
+          "score": 0.563,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fund-ms-rest-guidelines:0:0",
+          "score": 0.5613,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-ms-rest-guidelines:0:62",
+          "score": 0.5242,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fund-ms-rest-guidelines:0:1",
+          "score": 0.516,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-ms-rest-guidelines:0:3",
+          "score": 0.5055,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-ms-rest-guidelines:0:25",
+          "score": 0.5015,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-ms-rest-guidelines:0:2",
+          "score": 0.5002,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-ms-rest-guidelines:0:23",
+          "score": 0.4945,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-ms-rest-guidelines:0:4",
+          "score": 0.4911,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-011",
+      "question": "How do I make it safe for a client to retry a POST request after a timeout?",
+      "covered": true,
+      "tags": [
+        "paraphrase"
+      ],
+      "best_score": 0.5258339784786921,
+      "first_relevant_rank": 1,
+      "recall": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 1.0,
+        "3": 0.3333333333333333,
+        "5": 0.2,
+        "10": 0.1
+      },
+      "reciprocal_rank": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall_after_threshold": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "ranked": [
+        {
+          "chunk_id": "fund-ms-rest-guidelines:0:70",
+          "score": 0.5258,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fund-ms-rest-guidelines:0:11",
+          "score": 0.4575,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-ms-rest-guidelines:0:91",
+          "score": 0.3875,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-ms-rest-guidelines:0:82",
+          "score": 0.3802,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-python-concurrency:1:28",
+          "score": 0.3711,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-ms-rest-guidelines:0:89",
+          "score": 0.3701,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-rabbitmq-queues:1:11",
+          "score": 0.3655,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-ms-rest-guidelines:0:46",
+          "score": 0.3607,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-python-concurrency:1:26",
+          "score": 0.3597,
+          "relevant": false
+        },
+        {
+          "chunk_id": "sec-mdn-web-security-cors:0:15",
+          "score": 0.3587,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-012",
+      "question": "How do I return a 404 error from a FastAPI endpoint?",
+      "covered": true,
+      "tags": [
+        "how_to"
+      ],
+      "best_score": 0.703198217074949,
+      "first_relevant_rank": 1,
+      "recall": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "reciprocal_rank": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall_after_threshold": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "ranked": [
+        {
+          "chunk_id": "fund-fastapi-tutorial:3:2",
+          "score": 0.7032,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fund-fastapi-tutorial:3:3",
+          "score": 0.6717,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fund-fastapi-tutorial:3:4",
+          "score": 0.6472,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fund-fastapi-tutorial:3:0",
+          "score": 0.606,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fund-fastapi-tutorial:3:12",
+          "score": 0.6024,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fund-fastapi-tutorial:3:5",
+          "score": 0.5908,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fund-fastapi-tutorial:3:7",
+          "score": 0.5907,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fund-fastapi-tutorial:3:17",
+          "score": 0.5831,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fund-fastapi-tutorial:3:10",
+          "score": 0.5568,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fund-fastapi-tutorial:3:8",
+          "score": 0.542,
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "q-013",
+      "question": "How do I accept and validate a JSON request body in FastAPI?",
+      "covered": true,
+      "tags": [
+        "how_to"
+      ],
+      "best_score": 0.6532171741982556,
+      "first_relevant_rank": 1,
+      "recall": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 1.0,
+        "3": 0.3333333333333333,
+        "5": 0.6,
+        "10": 0.6
+      },
+      "reciprocal_rank": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall_after_threshold": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "ranked": [
+        {
+          "chunk_id": "fund-fastapi-tutorial:2:4",
+          "score": 0.6532,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fund-fastapi-tutorial:3:13",
+          "score": 0.6223,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-fastapi-tutorial:3:14",
+          "score": 0.5784,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-fastapi-tutorial:2:9",
+          "score": 0.5622,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fund-fastapi-tutorial:2:2",
+          "score": 0.5543,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fund-fastapi-tutorial:2:8",
+          "score": 0.5517,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fund-fastapi-tutorial:1:3",
+          "score": 0.5506,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-fastapi-tutorial:2:0",
+          "score": 0.5394,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fund-fastapi-tutorial:2:1",
+          "score": 0.5317,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fund-fastapi-tutorial:0:18",
+          "score": 0.5224,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-014",
+      "question": "Where should an application keep configuration like database URLs and API keys?",
+      "covered": true,
+      "tags": [
+        "paraphrase"
+      ],
+      "best_score": 0.6048433240918023,
+      "first_relevant_rank": 1,
+      "recall": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 0.6,
+        "10": 0.3
+      },
+      "reciprocal_rank": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall_after_threshold": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "ranked": [
+        {
+          "chunk_id": "be-twelve-factor:2:0",
+          "score": 0.6048,
+          "relevant": true
+        },
+        {
+          "chunk_id": "be-twelve-factor:2:1",
+          "score": 0.5691,
+          "relevant": true
+        },
+        {
+          "chunk_id": "be-twelve-factor:2:2",
+          "score": 0.4548,
+          "relevant": true
+        },
+        {
+          "chunk_id": "be-twelve-factor:3:1",
+          "score": 0.4252,
+          "relevant": false
+        },
+        {
+          "chunk_id": "sec-owasp-auth-oauth-jwt:0:11",
+          "score": 0.4009,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-twelve-factor:3:0",
+          "score": 0.3981,
+          "relevant": false
+        },
+        {
+          "chunk_id": "sec-owasp-api-top10-details:1:5",
+          "score": 0.3809,
+          "relevant": false
+        },
+        {
+          "chunk_id": "sec-owasp-api-top10-details:1:6",
+          "score": 0.3726,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fe-nextjs-app-router:2:21",
+          "score": 0.3685,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-linux-command-line:0:11",
+          "score": 0.368,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-015",
+      "question": "Explain the CAP theorem.",
+      "covered": true,
+      "tags": [
+        "exact_term",
+        "concept"
+      ],
+      "best_score": 0.716729064599896,
+      "first_relevant_rank": 2,
+      "recall": {
+        "1": 0.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 0.0,
+        "3": 0.3333333333333333,
+        "5": 0.2,
+        "10": 0.2
+      },
+      "reciprocal_rank": {
+        "1": 0.0,
+        "3": 0.5,
+        "5": 0.5,
+        "10": 0.5
+      },
+      "recall_after_threshold": {
+        "1": 0.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "ranked": [
+        {
+          "chunk_id": "be-system-design-primer:0:44",
+          "score": 0.7167,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-system-design-primer:0:42",
+          "score": 0.6903,
+          "relevant": true
+        },
+        {
+          "chunk_id": "be-system-design-primer:0:45",
+          "score": 0.6395,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-system-design-primer:0:10",
+          "score": 0.5782,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-system-design-primer:0:94",
+          "score": 0.5388,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-system-design-primer:0:43",
+          "score": 0.5354,
+          "relevant": true
+        },
+        {
+          "chunk_id": "db-sqlite-query-planner:0:0",
+          "score": 0.516,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-system-design-primer:0:50",
+          "score": 0.5005,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-system-design-primer:0:83",
+          "score": 0.4755,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-system-design-primer:0:47",
+          "score": 0.4709,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-016",
+      "question": "What are cache-aside and write-through caching, and when do I use each?",
+      "covered": true,
+      "tags": [
+        "concept"
+      ],
+      "best_score": 0.6512419491465936,
+      "first_relevant_rank": 1,
+      "recall": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 0.8,
+        "10": 0.4
+      },
+      "reciprocal_rank": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall_after_threshold": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "ranked": [
+        {
+          "chunk_id": "be-system-design-primer:0:111",
+          "score": 0.6512,
+          "relevant": true
+        },
+        {
+          "chunk_id": "be-system-design-primer:0:112",
+          "score": 0.6193,
+          "relevant": true
+        },
+        {
+          "chunk_id": "be-system-design-primer:0:113",
+          "score": 0.5854,
+          "relevant": true
+        },
+        {
+          "chunk_id": "be-system-design-primer:0:110",
+          "score": 0.5583,
+          "relevant": true
+        },
+        {
+          "chunk_id": "be-system-design-primer:0:107",
+          "score": 0.5071,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-kafka-design-consumers:0:5",
+          "score": 0.4903,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-system-design-primer:0:102",
+          "score": 0.4869,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-system-design-primer:0:109",
+          "score": 0.4839,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-system-design-primer:0:12",
+          "score": 0.4768,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-kafka-design-consumers:0:4",
+          "score": 0.4713,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-017",
+      "question": "When should a backend use a message queue?",
+      "covered": true,
+      "tags": [
+        "concept",
+        "job_requirement"
+      ],
+      "best_score": 0.5835268034448802,
+      "first_relevant_rank": 1,
+      "recall": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 0.6,
+        "10": 0.5
+      },
+      "reciprocal_rank": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall_after_threshold": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "ranked": [
+        {
+          "chunk_id": "be-system-design-primer:0:117",
+          "score": 0.5835,
+          "relevant": true
+        },
+        {
+          "chunk_id": "be-system-design-primer:0:121",
+          "score": 0.5283,
+          "relevant": true
+        },
+        {
+          "chunk_id": "be-system-design-primer:0:119",
+          "score": 0.5146,
+          "relevant": true
+        },
+        {
+          "chunk_id": "be-rabbitmq-queues:1:11",
+          "score": 0.4918,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-twelve-factor:9:2",
+          "score": 0.4788,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-rabbitmq-queues:0:13",
+          "score": 0.4779,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-rabbitmq-queues:0:27",
+          "score": 0.4769,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-system-design-primer:0:120",
+          "score": 0.4746,
+          "relevant": true
+        },
+        {
+          "chunk_id": "be-rabbitmq-queues:0:0",
+          "score": 0.467,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-system-design-primer:0:118",
+          "score": 0.4668,
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "q-018",
+      "question": "What is the difference between layer 4 and layer 7 load balancing?",
+      "covered": true,
+      "tags": [
+        "concept"
+      ],
+      "best_score": 0.7346372401538437,
+      "first_relevant_rank": 1,
+      "recall": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 0.8,
+        "10": 0.5
+      },
+      "reciprocal_rank": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall_after_threshold": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "ranked": [
+        {
+          "chunk_id": "be-system-design-primer:0:68",
+          "score": 0.7346,
+          "relevant": true
+        },
+        {
+          "chunk_id": "be-system-design-primer:0:67",
+          "score": 0.6806,
+          "relevant": true
+        },
+        {
+          "chunk_id": "be-system-design-primer:0:71",
+          "score": 0.6277,
+          "relevant": true
+        },
+        {
+          "chunk_id": "be-system-design-primer:0:66",
+          "score": 0.6145,
+          "relevant": true
+        },
+        {
+          "chunk_id": "be-system-design-primer:0:74",
+          "score": 0.5857,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-system-design-primer:0:76",
+          "score": 0.5234,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-system-design-primer:0:65",
+          "score": 0.5208,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fund-mdn-http-overview:0:5",
+          "score": 0.5101,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-system-design-primer:0:11",
+          "score": 0.4908,
+          "relevant": false
+        },
+        {
+          "chunk_id": "devops-kubernetes-concepts:3:30",
+          "score": 0.4655,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-019",
+      "question": "How do I approach a system design interview question?",
+      "covered": true,
+      "tags": [
+        "interview",
+        "multi_source"
+      ],
+      "best_score": 0.6946454714638652,
+      "first_relevant_rank": 1,
+      "recall": {
+        "1": 0.5,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 0.8,
+        "10": 0.6
+      },
+      "reciprocal_rank": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall_after_threshold": {
+        "1": 0.5,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "ranked": [
+        {
+          "chunk_id": "be-system-design-primer:0:17",
+          "score": 0.6946,
+          "relevant": true
+        },
+        {
+          "chunk_id": "ip-tech-interview-handbook:3:0",
+          "score": 0.6114,
+          "relevant": true
+        },
+        {
+          "chunk_id": "be-system-design-primer:0:23",
+          "score": 0.6097,
+          "relevant": true
+        },
+        {
+          "chunk_id": "be-system-design-primer:0:6",
+          "score": 0.5991,
+          "relevant": false
+        },
+        {
+          "chunk_id": "ip-tech-interview-handbook:3:1",
+          "score": 0.5983,
+          "relevant": true
+        },
+        {
+          "chunk_id": "be-system-design-primer:0:20",
+          "score": 0.5872,
+          "relevant": true
+        },
+        {
+          "chunk_id": "be-system-design-primer:0:18",
+          "score": 0.5856,
+          "relevant": true
+        },
+        {
+          "chunk_id": "be-system-design-primer:0:3",
+          "score": 0.5791,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-system-design-primer:0:34",
+          "score": 0.5694,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-system-design-primer:0:16",
+          "score": 0.5616,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-020",
+      "question": "How do I answer behavioral interview questions using the STAR format?",
+      "covered": true,
+      "tags": [
+        "interview",
+        "acronym"
+      ],
+      "best_score": 0.7009011763542639,
+      "first_relevant_rank": 1,
+      "recall": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 0.5
+      },
+      "reciprocal_rank": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall_after_threshold": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "ranked": [
+        {
+          "chunk_id": "ip-tech-interview-handbook:0:6",
+          "score": 0.7009,
+          "relevant": true
+        },
+        {
+          "chunk_id": "ip-tech-interview-handbook:0:5",
+          "score": 0.6953,
+          "relevant": true
+        },
+        {
+          "chunk_id": "ip-tech-interview-handbook:0:11",
+          "score": 0.6624,
+          "relevant": true
+        },
+        {
+          "chunk_id": "ip-tech-interview-handbook:0:9",
+          "score": 0.6201,
+          "relevant": true
+        },
+        {
+          "chunk_id": "ip-tech-interview-handbook:0:4",
+          "score": 0.6,
+          "relevant": true
+        },
+        {
+          "chunk_id": "ip-tih-behavioral:1:5",
+          "score": 0.5675,
+          "relevant": false
+        },
+        {
+          "chunk_id": "ip-tih-behavioral:1:4",
+          "score": 0.5652,
+          "relevant": false
+        },
+        {
+          "chunk_id": "ip-tih-behavioral:1:7",
+          "score": 0.5471,
+          "relevant": false
+        },
+        {
+          "chunk_id": "ip-tih-behavioral:1:6",
+          "score": 0.5466,
+          "relevant": false
+        },
+        {
+          "chunk_id": "ip-tih-behavioral:1:3",
+          "score": 0.5357,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-021",
+      "question": "How do I get my resume past an applicant tracking system?",
+      "covered": true,
+      "tags": [
+        "career"
+      ],
+      "best_score": 0.6566819728918248,
+      "first_relevant_rank": 1,
+      "recall": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "reciprocal_rank": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall_after_threshold": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "ranked": [
+        {
+          "chunk_id": "ip-tech-interview-handbook:4:22",
+          "score": 0.6567,
+          "relevant": true
+        },
+        {
+          "chunk_id": "ip-tech-interview-handbook:4:1",
+          "score": 0.6417,
+          "relevant": true
+        },
+        {
+          "chunk_id": "ip-tech-interview-handbook:4:18",
+          "score": 0.6272,
+          "relevant": true
+        },
+        {
+          "chunk_id": "ip-tech-interview-handbook:4:33",
+          "score": 0.6064,
+          "relevant": true
+        },
+        {
+          "chunk_id": "ip-tech-interview-handbook:4:0",
+          "score": 0.6033,
+          "relevant": true
+        },
+        {
+          "chunk_id": "ip-tech-interview-handbook:4:2",
+          "score": 0.5972,
+          "relevant": true
+        },
+        {
+          "chunk_id": "ip-tech-interview-handbook:4:19",
+          "score": 0.59,
+          "relevant": true
+        },
+        {
+          "chunk_id": "ip-tech-interview-handbook:4:16",
+          "score": 0.575,
+          "relevant": true
+        },
+        {
+          "chunk_id": "ip-tech-interview-handbook:4:5",
+          "score": 0.5741,
+          "relevant": true
+        },
+        {
+          "chunk_id": "ip-tech-interview-handbook:4:21",
+          "score": 0.5681,
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "q-022",
+      "question": "What should I do when I am stuck on a coding interview problem?",
+      "covered": true,
+      "tags": [
+        "interview",
+        "paraphrase"
+      ],
+      "best_score": 0.6502563776909043,
+      "first_relevant_rank": 1,
+      "recall": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 0.9
+      },
+      "reciprocal_rank": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall_after_threshold": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "ranked": [
+        {
+          "chunk_id": "ip-tech-interview-handbook:2:1",
+          "score": 0.6503,
+          "relevant": true
+        },
+        {
+          "chunk_id": "ip-tech-interview-handbook:2:0",
+          "score": 0.6315,
+          "relevant": true
+        },
+        {
+          "chunk_id": "ip-tech-interview-handbook:2:4",
+          "score": 0.6242,
+          "relevant": true
+        },
+        {
+          "chunk_id": "ip-tech-interview-handbook:2:5",
+          "score": 0.5787,
+          "relevant": true
+        },
+        {
+          "chunk_id": "ip-tech-interview-handbook:2:2",
+          "score": 0.577,
+          "relevant": true
+        },
+        {
+          "chunk_id": "ip-tech-interview-handbook:1:11",
+          "score": 0.5635,
+          "relevant": false
+        },
+        {
+          "chunk_id": "ip-tech-interview-handbook:2:7",
+          "score": 0.5528,
+          "relevant": true
+        },
+        {
+          "chunk_id": "ip-tech-interview-handbook:2:9",
+          "score": 0.5464,
+          "relevant": true
+        },
+        {
+          "chunk_id": "ip-tech-interview-handbook:2:3",
+          "score": 0.5444,
+          "relevant": true
+        },
+        {
+          "chunk_id": "ip-tech-interview-handbook:2:24",
+          "score": 0.5227,
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "q-023",
+      "question": "How do I resolve a merge conflict in Git?",
+      "covered": true,
+      "tags": [
+        "how_to"
+      ],
+      "best_score": 0.6782970837392879,
+      "first_relevant_rank": 1,
+      "recall": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 0.8,
+        "10": 0.6
+      },
+      "reciprocal_rank": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall_after_threshold": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "ranked": [
+        {
+          "chunk_id": "career-pro-git:1:10",
+          "score": 0.6783,
+          "relevant": true
+        },
+        {
+          "chunk_id": "career-pro-git:1:12",
+          "score": 0.6719,
+          "relevant": true
+        },
+        {
+          "chunk_id": "career-pro-git:1:9",
+          "score": 0.6625,
+          "relevant": true
+        },
+        {
+          "chunk_id": "career-pro-git:1:8",
+          "score": 0.6519,
+          "relevant": true
+        },
+        {
+          "chunk_id": "career-pro-git:3:11",
+          "score": 0.5942,
+          "relevant": false
+        },
+        {
+          "chunk_id": "career-pro-git:1:13",
+          "score": 0.59,
+          "relevant": true
+        },
+        {
+          "chunk_id": "career-pro-git:1:11",
+          "score": 0.5844,
+          "relevant": true
+        },
+        {
+          "chunk_id": "career-pro-git:3:15",
+          "score": 0.564,
+          "relevant": false
+        },
+        {
+          "chunk_id": "career-pro-git:1:6",
+          "score": 0.5601,
+          "relevant": false
+        },
+        {
+          "chunk_id": "career-pro-git:1:4",
+          "score": 0.5425,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-024",
+      "question": "What makes a good Git commit message?",
+      "covered": true,
+      "tags": [
+        "how_to"
+      ],
+      "best_score": 0.6752519919797253,
+      "first_relevant_rank": 1,
+      "recall": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 0.8,
+        "10": 0.5
+      },
+      "reciprocal_rank": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall_after_threshold": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "ranked": [
+        {
+          "chunk_id": "career-pro-git:3:5",
+          "score": 0.6753,
+          "relevant": true
+        },
+        {
+          "chunk_id": "career-pro-git:3:6",
+          "score": 0.6517,
+          "relevant": true
+        },
+        {
+          "chunk_id": "career-pro-git:3:7",
+          "score": 0.6412,
+          "relevant": true
+        },
+        {
+          "chunk_id": "career-pro-git:3:3",
+          "score": 0.5977,
+          "relevant": true
+        },
+        {
+          "chunk_id": "career-pro-git:0:22",
+          "score": 0.5962,
+          "relevant": false
+        },
+        {
+          "chunk_id": "career-pro-git:3:4",
+          "score": 0.5847,
+          "relevant": true
+        },
+        {
+          "chunk_id": "career-pro-git:3:40",
+          "score": 0.5571,
+          "relevant": false
+        },
+        {
+          "chunk_id": "career-pro-git:0:23",
+          "score": 0.543,
+          "relevant": false
+        },
+        {
+          "chunk_id": "career-pro-git:0:19",
+          "score": 0.5361,
+          "relevant": false
+        },
+        {
+          "chunk_id": "career-pro-git:0:15",
+          "score": 0.5194,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-025",
+      "question": "How do I write a pytest test that checks a function raises an exception?",
+      "covered": true,
+      "tags": [
+        "how_to"
+      ],
+      "best_score": 0.6175005364604238,
+      "first_relevant_rank": 1,
+      "recall": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 1.0,
+        "3": 0.3333333333333333,
+        "5": 0.2,
+        "10": 0.1
+      },
+      "reciprocal_rank": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall_after_threshold": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "ranked": [
+        {
+          "chunk_id": "fund-pytest-getting-started:0:5",
+          "score": 0.6175,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fund-pytest-getting-started:0:2",
+          "score": 0.4812,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-pytest-getting-started:0:3",
+          "score": 0.4798,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-python-tutorial:2:9",
+          "score": 0.4748,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-python-tutorial:2:10",
+          "score": 0.4684,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-python-tutorial:2:21",
+          "score": 0.4665,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-pytest-getting-started:0:11",
+          "score": 0.45,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-python-tutorial:2:24",
+          "score": 0.4423,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-pytest-getting-started:0:6",
+          "score": 0.4393,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-python-tutorial:2:23",
+          "score": 0.4334,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-026",
+      "question": "How do try, except and finally work in Python?",
+      "covered": true,
+      "tags": [
+        "how_to"
+      ],
+      "best_score": 0.7110369847750118,
+      "first_relevant_rank": 1,
+      "recall": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "reciprocal_rank": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall_after_threshold": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "ranked": [
+        {
+          "chunk_id": "fund-python-tutorial:2:15",
+          "score": 0.711,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fund-python-tutorial:2:17",
+          "score": 0.7108,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fund-python-tutorial:2:16",
+          "score": 0.6846,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fund-python-tutorial:2:8",
+          "score": 0.6304,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fund-python-tutorial:2:4",
+          "score": 0.6003,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fund-python-tutorial:2:6",
+          "score": 0.5766,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fund-python-tutorial:2:5",
+          "score": 0.569,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fund-python-tutorial:2:7",
+          "score": 0.5503,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fund-python-tutorial:2:9",
+          "score": 0.5494,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fund-python-tutorial:2:11",
+          "score": 0.5473,
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "q-027",
+      "question": "What does a software developer do day to day?",
+      "covered": true,
+      "tags": [
+        "career",
+        "multi_source"
+      ],
+      "best_score": 0.5769837408033232,
+      "first_relevant_rank": 1,
+      "recall": {
+        "1": 0.5,
+        "3": 0.5,
+        "5": 0.5,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 0.8,
+        "10": 0.8
+      },
+      "reciprocal_rank": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall_after_threshold": {
+        "1": 0.5,
+        "3": 0.5,
+        "5": 0.5,
+        "10": 1.0
+      },
+      "ranked": [
+        {
+          "chunk_id": "role-bls-ooh-software-developers:0:9",
+          "score": 0.577,
+          "relevant": true
+        },
+        {
+          "chunk_id": "role-bls-ooh-software-developers:0:7",
+          "score": 0.5731,
+          "relevant": true
+        },
+        {
+          "chunk_id": "role-bls-ooh-software-developers:0:10",
+          "score": 0.5596,
+          "relevant": true
+        },
+        {
+          "chunk_id": "role-onet-software-developers:0:0",
+          "score": 0.5549,
+          "relevant": false
+        },
+        {
+          "chunk_id": "role-bls-ooh-software-developers:0:1",
+          "score": 0.554,
+          "relevant": true
+        },
+        {
+          "chunk_id": "role-bls-ooh-software-developers:0:8",
+          "score": 0.5517,
+          "relevant": true
+        },
+        {
+          "chunk_id": "role-bls-ooh-software-developers:0:6",
+          "score": 0.5395,
+          "relevant": true
+        },
+        {
+          "chunk_id": "role-onet-software-developers:0:4",
+          "score": 0.5365,
+          "relevant": true
+        },
+        {
+          "chunk_id": "role-onet-software-developers:0:5",
+          "score": 0.5336,
+          "relevant": true
+        },
+        {
+          "chunk_id": "role-bls-ooh-software-developers:0:2",
+          "score": 0.5106,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-028",
+      "question": "What is the job outlook for software developers?",
+      "covered": true,
+      "tags": [
+        "career"
+      ],
+      "best_score": 0.6988904720830216,
+      "first_relevant_rank": 1,
+      "recall": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 1.0,
+        "3": 0.3333333333333333,
+        "5": 0.2,
+        "10": 0.1
+      },
+      "reciprocal_rank": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall_after_threshold": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "ranked": [
+        {
+          "chunk_id": "role-bls-ooh-software-developers:0:5",
+          "score": 0.6989,
+          "relevant": true
+        },
+        {
+          "chunk_id": "role-bls-ooh-software-developers:0:0",
+          "score": 0.6416,
+          "relevant": false
+        },
+        {
+          "chunk_id": "role-onet-software-developers:0:0",
+          "score": 0.6108,
+          "relevant": false
+        },
+        {
+          "chunk_id": "role-onet-software-developers:0:42",
+          "score": 0.5539,
+          "relevant": false
+        },
+        {
+          "chunk_id": "role-bls-ooh-software-developers:0:4",
+          "score": 0.5504,
+          "relevant": false
+        },
+        {
+          "chunk_id": "role-bls-ooh-software-developers:0:2",
+          "score": 0.5489,
+          "relevant": false
+        },
+        {
+          "chunk_id": "role-bls-ooh-software-developers:0:3",
+          "score": 0.53,
+          "relevant": false
+        },
+        {
+          "chunk_id": "role-onet-software-developers:0:38",
+          "score": 0.5287,
+          "relevant": false
+        },
+        {
+          "chunk_id": "role-onet-software-developers:0:16",
+          "score": 0.5096,
+          "relevant": false
+        },
+        {
+          "chunk_id": "role-bls-ooh-software-developers:0:1",
+          "score": 0.4954,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-029",
+      "question": "How does a heap work as a priority queue?",
+      "covered": true,
+      "tags": [
+        "concept",
+        "interview"
+      ],
+      "best_score": 0.6331431325943679,
+      "first_relevant_rank": 1,
+      "recall": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 1.0,
+        "3": 0.3333333333333333,
+        "5": 0.2,
+        "10": 0.1
+      },
+      "reciprocal_rank": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall_after_threshold": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "ranked": [
+        {
+          "chunk_id": "ip-open-data-structures:5:0",
+          "score": 0.6331,
+          "relevant": true
+        },
+        {
+          "chunk_id": "ip-open-data-structures:6:1",
+          "score": 0.4137,
+          "relevant": false
+        },
+        {
+          "chunk_id": "ip-open-data-structures:6:0",
+          "score": 0.413,
+          "relevant": false
+        },
+        {
+          "chunk_id": "ip-tech-interview-handbook:2:15",
+          "score": 0.4027,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-nodejs-async:1:8",
+          "score": 0.3936,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-python-tutorial:1:5",
+          "score": 0.3866,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-rabbitmq-queues:0:0",
+          "score": 0.3775,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-rabbitmq-queues:0:26",
+          "score": 0.3656,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-python-tutorial:1:4",
+          "score": 0.3431,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-nodejs-async:1:7",
+          "score": 0.3361,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-030",
+      "question": "What is broken object level authorization in an API?",
+      "covered": true,
+      "tags": [
+        "exact_term",
+        "security"
+      ],
+      "best_score": 0.6452314630699953,
+      "first_relevant_rank": 4,
+      "recall": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": 0.2,
+        "10": 0.1
+      },
+      "reciprocal_rank": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": 0.25,
+        "10": 0.25
+      },
+      "recall_after_threshold": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "ranked": [
+        {
+          "chunk_id": "sec-owasp-api-top10-details:0:2",
+          "score": 0.6452,
+          "relevant": false
+        },
+        {
+          "chunk_id": "sec-owasp-api-top10-details:0:1",
+          "score": 0.598,
+          "relevant": false
+        },
+        {
+          "chunk_id": "sec-owasp-api-top10-details:0:3",
+          "score": 0.5875,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-owasp-api-top10:0:0",
+          "score": 0.5721,
+          "relevant": true
+        },
+        {
+          "chunk_id": "sec-owasp-api-top10-details:0:0",
+          "score": 0.5662,
+          "relevant": false
+        },
+        {
+          "chunk_id": "sec-owasp-api-top10-details:2:0",
+          "score": 0.5603,
+          "relevant": false
+        },
+        {
+          "chunk_id": "sec-owasp-api-top10-details:4:0",
+          "score": 0.5264,
+          "relevant": false
+        },
+        {
+          "chunk_id": "sec-owasp-api-top10-details:2:2",
+          "score": 0.4989,
+          "relevant": false
+        },
+        {
+          "chunk_id": "sec-owasp-api-top10-details:4:3",
+          "score": 0.4971,
+          "relevant": false
+        },
+        {
+          "chunk_id": "sec-owasp-api-top10-details:4:1",
+          "score": 0.4838,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-031",
+      "question": "How do I configure liveness probes for a Kubernetes deployment?",
+      "covered": true,
+      "tags": [
+        "how_to",
+        "near_domain"
+      ],
+      "best_score": 0.6437351416506653,
+      "first_relevant_rank": 1,
+      "recall": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 0.9
+      },
+      "reciprocal_rank": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall_after_threshold": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "ranked": [
+        {
+          "chunk_id": "devops-kubernetes-lifecycle-probes:1:13",
+          "score": 0.6437,
+          "relevant": true
+        },
+        {
+          "chunk_id": "devops-kubernetes-lifecycle-probes:1:0",
+          "score": 0.6216,
+          "relevant": true
+        },
+        {
+          "chunk_id": "devops-kubernetes-lifecycle-probes:1:16",
+          "score": 0.6209,
+          "relevant": true
+        },
+        {
+          "chunk_id": "devops-kubernetes-lifecycle-probes:1:5",
+          "score": 0.6206,
+          "relevant": true
+        },
+        {
+          "chunk_id": "devops-kubernetes-lifecycle-probes:1:8",
+          "score": 0.6196,
+          "relevant": true
+        },
+        {
+          "chunk_id": "devops-kubernetes-lifecycle-probes:0:44",
+          "score": 0.618,
+          "relevant": false
+        },
+        {
+          "chunk_id": "devops-kubernetes-lifecycle-probes:1:10",
+          "score": 0.6165,
+          "relevant": true
+        },
+        {
+          "chunk_id": "devops-kubernetes-lifecycle-probes:1:1",
+          "score": 0.6153,
+          "relevant": true
+        },
+        {
+          "chunk_id": "devops-kubernetes-lifecycle-probes:1:14",
+          "score": 0.6082,
+          "relevant": true
+        },
+        {
+          "chunk_id": "devops-kubernetes-lifecycle-probes:1:9",
+          "score": 0.6067,
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "q-032",
+      "question": "How does the OAuth 2.0 authorization code flow with PKCE work?",
+      "covered": true,
+      "tags": [
+        "near_domain",
+        "security",
+        "acronym"
+      ],
+      "best_score": 0.6339377478320518,
+      "first_relevant_rank": 1,
+      "recall": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 1.0,
+        "3": 0.6666666666666666,
+        "5": 0.4,
+        "10": 0.2
+      },
+      "reciprocal_rank": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall_after_threshold": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "ranked": [
+        {
+          "chunk_id": "sec-owasp-auth-oauth-jwt:1:6",
+          "score": 0.6339,
+          "relevant": true
+        },
+        {
+          "chunk_id": "sec-owasp-auth-oauth-jwt:1:7",
+          "score": 0.6282,
+          "relevant": true
+        },
+        {
+          "chunk_id": "sec-owasp-auth-oauth-jwt:1:4",
+          "score": 0.5569,
+          "relevant": false
+        },
+        {
+          "chunk_id": "sec-owasp-auth-oauth-jwt:1:8",
+          "score": 0.5568,
+          "relevant": false
+        },
+        {
+          "chunk_id": "sec-owasp-auth-oauth-jwt:1:17",
+          "score": 0.4866,
+          "relevant": false
+        },
+        {
+          "chunk_id": "sec-owasp-auth-oauth-jwt:1:20",
+          "score": 0.4686,
+          "relevant": false
+        },
+        {
+          "chunk_id": "sec-owasp-auth-oauth-jwt:1:0",
+          "score": 0.4477,
+          "relevant": false
+        },
+        {
+          "chunk_id": "sec-owasp-auth-oauth-jwt:1:25",
+          "score": 0.4323,
+          "relevant": false
+        },
+        {
+          "chunk_id": "sec-owasp-auth-oauth-jwt:1:9",
+          "score": 0.4283,
+          "relevant": false
+        },
+        {
+          "chunk_id": "sec-owasp-auth-oauth-jwt:1:10",
+          "score": 0.4225,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-033",
+      "question": "How do I verify a JWT signature in my backend?",
+      "covered": true,
+      "tags": [
+        "near_domain",
+        "security",
+        "acronym"
+      ],
+      "best_score": 0.6431613553043507,
+      "first_relevant_rank": 1,
+      "recall": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "reciprocal_rank": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall_after_threshold": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "ranked": [
+        {
+          "chunk_id": "sec-owasp-auth-oauth-jwt:2:22",
+          "score": 0.6432,
+          "relevant": true
+        },
+        {
+          "chunk_id": "sec-owasp-auth-oauth-jwt:2:33",
+          "score": 0.6369,
+          "relevant": true
+        },
+        {
+          "chunk_id": "sec-owasp-auth-oauth-jwt:2:32",
+          "score": 0.6327,
+          "relevant": true
+        },
+        {
+          "chunk_id": "sec-owasp-auth-oauth-jwt:2:36",
+          "score": 0.6281,
+          "relevant": true
+        },
+        {
+          "chunk_id": "sec-owasp-auth-oauth-jwt:2:4",
+          "score": 0.6179,
+          "relevant": true
+        },
+        {
+          "chunk_id": "sec-owasp-auth-oauth-jwt:2:15",
+          "score": 0.5959,
+          "relevant": true
+        },
+        {
+          "chunk_id": "sec-owasp-auth-oauth-jwt:2:30",
+          "score": 0.586,
+          "relevant": true
+        },
+        {
+          "chunk_id": "sec-owasp-auth-oauth-jwt:2:3",
+          "score": 0.5757,
+          "relevant": true
+        },
+        {
+          "chunk_id": "sec-owasp-auth-oauth-jwt:2:31",
+          "score": 0.5665,
+          "relevant": true
+        },
+        {
+          "chunk_id": "sec-owasp-auth-oauth-jwt:2:14",
+          "score": 0.5588,
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "q-034",
+      "question": "How do I set up a CI/CD pipeline with GitHub Actions?",
+      "covered": true,
+      "tags": [
+        "paraphrase",
+        "multi_source"
+      ],
+      "best_score": 0.6461416543162701,
+      "first_relevant_rank": 1,
+      "recall": {
+        "1": 0.5,
+        "3": 0.5,
+        "5": 0.5,
+        "10": 0.5
+      },
+      "precision": {
+        "1": 1.0,
+        "3": 0.6666666666666666,
+        "5": 0.6,
+        "10": 0.3
+      },
+      "reciprocal_rank": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall_after_threshold": {
+        "1": 0.5,
+        "3": 0.5,
+        "5": 0.5,
+        "10": 0.5
+      },
+      "ranked": [
+        {
+          "chunk_id": "devops-github-actions-ci-cd:0:3",
+          "score": 0.6461,
+          "relevant": true
+        },
+        {
+          "chunk_id": "devops-github-actions-ci-cd:0:2",
+          "score": 0.636,
+          "relevant": true
+        },
+        {
+          "chunk_id": "devops-github-actions-ci-cd:1:1",
+          "score": 0.626,
+          "relevant": false
+        },
+        {
+          "chunk_id": "devops-github-actions-ci-cd:3:3",
+          "score": 0.6234,
+          "relevant": false
+        },
+        {
+          "chunk_id": "devops-github-actions-ci-cd:0:1",
+          "score": 0.6109,
+          "relevant": true
+        },
+        {
+          "chunk_id": "devops-github-actions-ci-cd:3:2",
+          "score": 0.6069,
+          "relevant": false
+        },
+        {
+          "chunk_id": "devops-github-actions-ci-cd:3:4",
+          "score": 0.5845,
+          "relevant": false
+        },
+        {
+          "chunk_id": "devops-github-actions-ci-cd:3:0",
+          "score": 0.5831,
+          "relevant": false
+        },
+        {
+          "chunk_id": "devops-github-actions-ci-cd:3:1",
+          "score": 0.577,
+          "relevant": false
+        },
+        {
+          "chunk_id": "devops-github-actions-ci-cd:3:7",
+          "score": 0.5756,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-035",
+      "question": "Why does my browser block my API request with a CORS error?",
+      "covered": true,
+      "tags": [
+        "near_domain",
+        "multi_source",
+        "security"
+      ],
+      "best_score": 0.7348151487165352,
+      "first_relevant_rank": 1,
+      "recall": {
+        "1": 0.5,
+        "3": 0.5,
+        "5": 0.5,
+        "10": 0.5
+      },
+      "precision": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 0.8,
+        "10": 0.9
+      },
+      "reciprocal_rank": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall_after_threshold": {
+        "1": 0.5,
+        "3": 0.5,
+        "5": 0.5,
+        "10": 0.5
+      },
+      "ranked": [
+        {
+          "chunk_id": "sec-mdn-web-security-cors:0:1",
+          "score": 0.7348,
+          "relevant": true
+        },
+        {
+          "chunk_id": "sec-mdn-web-security-cors:0:38",
+          "score": 0.7118,
+          "relevant": true
+        },
+        {
+          "chunk_id": "sec-mdn-web-security-cors:0:3",
+          "score": 0.687,
+          "relevant": true
+        },
+        {
+          "chunk_id": "sec-mdn-web-security-cors:2:8",
+          "score": 0.684,
+          "relevant": false
+        },
+        {
+          "chunk_id": "sec-mdn-web-security-cors:0:17",
+          "score": 0.679,
+          "relevant": true
+        },
+        {
+          "chunk_id": "sec-mdn-web-security-cors:0:24",
+          "score": 0.6734,
+          "relevant": true
+        },
+        {
+          "chunk_id": "sec-mdn-web-security-cors:0:8",
+          "score": 0.6591,
+          "relevant": true
+        },
+        {
+          "chunk_id": "sec-mdn-web-security-cors:0:0",
+          "score": 0.6504,
+          "relevant": true
+        },
+        {
+          "chunk_id": "sec-mdn-web-security-cors:0:7",
+          "score": 0.6326,
+          "relevant": true
+        },
+        {
+          "chunk_id": "sec-mdn-web-security-cors:0:2",
+          "score": 0.6236,
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "q-036",
+      "question": "When does the React useEffect hook run?",
+      "covered": true,
+      "tags": [
+        "near_domain",
+        "how_to"
+      ],
+      "best_score": 0.7322842590858983,
+      "first_relevant_rank": 1,
+      "recall": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "reciprocal_rank": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall_after_threshold": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "ranked": [
+        {
+          "chunk_id": "fe-react-core:1:20",
+          "score": 0.7323,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fe-react-core:1:19",
+          "score": 0.6305,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fe-react-core:1:11",
+          "score": 0.6259,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fe-react-core:1:12",
+          "score": 0.6237,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fe-react-core:1:66",
+          "score": 0.6234,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fe-react-core:1:21",
+          "score": 0.6234,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fe-react-core:1:5",
+          "score": 0.6201,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fe-react-core:1:23",
+          "score": 0.6129,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fe-react-core:1:16",
+          "score": 0.5991,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fe-react-core:1:53",
+          "score": 0.5963,
+          "relevant": true
+        }
+      ]
+    },
+    {
+      "id": "q-037",
+      "question": "How should I negotiate salary for a new-grad job offer?",
+      "covered": false,
+      "tags": [
+        "near_domain",
+        "career"
+      ],
+      "best_score": 0.3390533723770209,
+      "first_relevant_rank": null,
+      "recall": {},
+      "precision": {},
+      "reciprocal_rank": {},
+      "recall_after_threshold": {},
+      "ranked": [
+        {
+          "chunk_id": "ip-tih-behavioral:2:3",
+          "score": 0.3391,
+          "relevant": false
+        },
+        {
+          "chunk_id": "ip-tih-behavioral:2:6",
+          "score": 0.3343,
+          "relevant": false
+        },
+        {
+          "chunk_id": "ip-tih-behavioral:3:3",
+          "score": 0.3244,
+          "relevant": false
+        },
+        {
+          "chunk_id": "ip-tih-behavioral:0:8",
+          "score": 0.3242,
+          "relevant": false
+        },
+        {
+          "chunk_id": "ip-tih-behavioral:1:9",
+          "score": 0.3229,
+          "relevant": false
+        },
+        {
+          "chunk_id": "ip-tech-interview-handbook:0:12",
+          "score": 0.3229,
+          "relevant": false
+        },
+        {
+          "chunk_id": "ip-tech-interview-handbook:1:13",
+          "score": 0.3202,
+          "relevant": false
+        },
+        {
+          "chunk_id": "ip-tech-interview-handbook:4:21",
+          "score": 0.3194,
+          "relevant": false
+        },
+        {
+          "chunk_id": "ip-tih-behavioral:2:2",
+          "score": 0.3192,
+          "relevant": false
+        },
+        {
+          "chunk_id": "ip-tih-behavioral:2:4",
+          "score": 0.3164,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-038",
+      "question": "How do I get a US security clearance?",
+      "covered": false,
+      "tags": [
+        "off_domain"
+      ],
+      "best_score": 0.40104957365967675,
+      "first_relevant_rank": null,
+      "recall": {},
+      "precision": {},
+      "reciprocal_rank": {},
+      "recall_after_threshold": {},
+      "ranked": [
+        {
+          "chunk_id": "role-onet-software-developers:0:15",
+          "score": 0.401,
+          "relevant": false
+        },
+        {
+          "chunk_id": "role-onet-software-developers:0:42",
+          "score": 0.4001,
+          "relevant": false
+        },
+        {
+          "chunk_id": "role-onet-software-developers:0:39",
+          "score": 0.3552,
+          "relevant": false
+        },
+        {
+          "chunk_id": "role-onet-software-developers:0:2",
+          "score": 0.3543,
+          "relevant": false
+        },
+        {
+          "chunk_id": "role-onet-software-developers:0:8",
+          "score": 0.3499,
+          "relevant": false
+        },
+        {
+          "chunk_id": "sec-owasp-api-top10-details:4:5",
+          "score": 0.349,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-system-design-primer:0:138",
+          "score": 0.3473,
+          "relevant": false
+        },
+        {
+          "chunk_id": "role-onet-software-developers:0:6",
+          "score": 0.3451,
+          "relevant": false
+        },
+        {
+          "chunk_id": "sec-owasp-api-top10-details:0:8",
+          "score": 0.3429,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-postgres-mvcc:1:30",
+          "score": 0.3388,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-039",
+      "question": "How do I bake sourdough bread?",
+      "covered": false,
+      "tags": [
+        "off_domain"
+      ],
+      "best_score": 0.380614597068922,
+      "first_relevant_rank": null,
+      "recall": {},
+      "precision": {},
+      "reciprocal_rank": {},
+      "recall_after_threshold": {},
+      "ranked": [
+        {
+          "chunk_id": "devops-docker-get-started:4:3",
+          "score": 0.3806,
+          "relevant": false
+        },
+        {
+          "chunk_id": "devops-docker-get-started:5:3",
+          "score": 0.3574,
+          "relevant": false
+        },
+        {
+          "chunk_id": "devops-docker-get-started:0:14",
+          "score": 0.3541,
+          "relevant": false
+        },
+        {
+          "chunk_id": "devops-docker-get-started:5:10",
+          "score": 0.348,
+          "relevant": false
+        },
+        {
+          "chunk_id": "devops-docker-get-started:4:7",
+          "score": 0.3416,
+          "relevant": false
+        },
+        {
+          "chunk_id": "devops-docker-get-started:5:4",
+          "score": 0.3406,
+          "relevant": false
+        },
+        {
+          "chunk_id": "devops-docker-get-started:6:11",
+          "score": 0.3398,
+          "relevant": false
+        },
+        {
+          "chunk_id": "devops-docker-get-started:5:8",
+          "score": 0.3382,
+          "relevant": false
+        },
+        {
+          "chunk_id": "devops-docker-get-started:6:9",
+          "score": 0.3377,
+          "relevant": false
+        },
+        {
+          "chunk_id": "devops-docker-get-started:5:14",
+          "score": 0.3374,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-040",
+      "question": "What is the capital of Australia?",
+      "covered": false,
+      "tags": [
+        "off_domain"
+      ],
+      "best_score": 0.2717223011103451,
+      "first_relevant_rank": null,
+      "recall": {},
+      "precision": {},
+      "reciprocal_rank": {},
+      "recall_after_threshold": {},
+      "ranked": [
+        {
+          "chunk_id": "fund-ms-rest-guidelines:0:44",
+          "score": 0.2717,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-go-effective:0:6",
+          "score": 0.2631,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-rabbitmq-queues:2:0",
+          "score": 0.2605,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-go-effective:0:130",
+          "score": 0.2554,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-go-effective:0:48",
+          "score": 0.2551,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-system-design-primer:0:2",
+          "score": 0.253,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-python-tutorial:3:21",
+          "score": 0.2529,
+          "relevant": false
+        },
+        {
+          "chunk_id": "sec-mdn-web-security-cors:0:37",
+          "score": 0.2527,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-go-effective:0:59",
+          "score": 0.246,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-python-tutorial:3:13",
+          "score": 0.2452,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-041",
+      "question": "What does SQLSTATE 40001 mean in PostgreSQL and what should the application do?",
+      "covered": true,
+      "tags": [
+        "exact_term",
+        "number"
+      ],
+      "best_score": 0.39260701628564,
+      "first_relevant_rank": 1,
+      "recall": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 1.0,
+        "3": 0.3333333333333333,
+        "5": 0.2,
+        "10": 0.2
+      },
+      "reciprocal_rank": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall_after_threshold": {
+        "1": 0.0,
+        "3": 0.0,
+        "5": 0.0,
+        "10": 0.0
+      },
+      "ranked": [
+        {
+          "chunk_id": "db-postgres-mvcc:1:27",
+          "score": 0.3926,
+          "relevant": true
+        },
+        {
+          "chunk_id": "ai-pgvector-search:0:70",
+          "score": 0.3904,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-postgres-mvcc:1:16",
+          "score": 0.3826,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-postgres-locking-explain:2:64",
+          "score": 0.3799,
+          "relevant": false
+        },
+        {
+          "chunk_id": "ai-pgvector-search:0:66",
+          "score": 0.3744,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-postgres-mvcc:1:4",
+          "score": 0.3692,
+          "relevant": false
+        },
+        {
+          "chunk_id": "ai-pgvector-search:0:65",
+          "score": 0.3632,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-postgres-mvcc:1:25",
+          "score": 0.3601,
+          "relevant": true
+        },
+        {
+          "chunk_id": "ai-pgvector-search:0:68",
+          "score": 0.3524,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-postgres-mvcc:1:19",
+          "score": 0.3494,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-042",
+      "question": "What is a BRIN index?",
+      "covered": true,
+      "tags": [
+        "exact_term",
+        "acronym"
+      ],
+      "best_score": 0.6041119809747291,
+      "first_relevant_rank": 1,
+      "recall": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 1.0,
+        "3": 0.3333333333333333,
+        "5": 0.2,
+        "10": 0.1
+      },
+      "reciprocal_rank": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall_after_threshold": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "ranked": [
+        {
+          "chunk_id": "db-postgres-indexes:1:9",
+          "score": 0.6041,
+          "relevant": true
+        },
+        {
+          "chunk_id": "db-postgres-indexes:2:6",
+          "score": 0.5398,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-postgres-indexes:1:1",
+          "score": 0.4753,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-postgres-indexes:2:1",
+          "score": 0.4658,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-sqlite-query-planner:0:6",
+          "score": 0.4465,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-postgres-indexes:1:8",
+          "score": 0.4434,
+          "relevant": false
+        },
+        {
+          "chunk_id": "ai-pgvector-search:0:35",
+          "score": 0.443,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-postgres-indexes:0:1",
+          "score": 0.4316,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-postgres-indexes:1:2",
+          "score": 0.4285,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-postgres-indexes:1:3",
+          "score": 0.4276,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-043",
+      "question": "What do maxSurge and maxUnavailable control in a Kubernetes Deployment?",
+      "covered": true,
+      "tags": [
+        "exact_term"
+      ],
+      "best_score": 0.6492083145379715,
+      "first_relevant_rank": 1,
+      "recall": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 1.0,
+        "3": 0.6666666666666666,
+        "5": 0.6,
+        "10": 0.4
+      },
+      "reciprocal_rank": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall_after_threshold": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "ranked": [
+        {
+          "chunk_id": "devops-kubernetes-concepts:4:57",
+          "score": 0.6492,
+          "relevant": true
+        },
+        {
+          "chunk_id": "devops-kubernetes-concepts:4:14",
+          "score": 0.6375,
+          "relevant": false
+        },
+        {
+          "chunk_id": "devops-kubernetes-concepts:4:56",
+          "score": 0.6243,
+          "relevant": true
+        },
+        {
+          "chunk_id": "devops-kubernetes-concepts:4:58",
+          "score": 0.6177,
+          "relevant": true
+        },
+        {
+          "chunk_id": "devops-kubernetes-concepts:4:30",
+          "score": 0.5677,
+          "relevant": false
+        },
+        {
+          "chunk_id": "devops-kubernetes-concepts:4:55",
+          "score": 0.5603,
+          "relevant": true
+        },
+        {
+          "chunk_id": "devops-kubernetes-concepts:4:31",
+          "score": 0.5387,
+          "relevant": false
+        },
+        {
+          "chunk_id": "devops-kubernetes-concepts:4:10",
+          "score": 0.5244,
+          "relevant": false
+        },
+        {
+          "chunk_id": "devops-kubernetes-concepts:4:11",
+          "score": 0.4944,
+          "relevant": false
+        },
+        {
+          "chunk_id": "devops-kubernetes-concepts:4:13",
+          "score": 0.4896,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-044",
+      "question": "How do I reject a RabbitMQ delivery with basic.nack and requeue it?",
+      "covered": true,
+      "tags": [
+        "exact_term"
+      ],
+      "best_score": 0.6579294274856449,
+      "first_relevant_rank": 1,
+      "recall": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 0.5
+      },
+      "reciprocal_rank": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall_after_threshold": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "ranked": [
+        {
+          "chunk_id": "be-rabbitmq-queues:4:13",
+          "score": 0.6579,
+          "relevant": true
+        },
+        {
+          "chunk_id": "be-rabbitmq-queues:4:14",
+          "score": 0.6556,
+          "relevant": true
+        },
+        {
+          "chunk_id": "be-rabbitmq-queues:4:17",
+          "score": 0.6375,
+          "relevant": true
+        },
+        {
+          "chunk_id": "be-rabbitmq-queues:4:18",
+          "score": 0.6318,
+          "relevant": true
+        },
+        {
+          "chunk_id": "be-rabbitmq-queues:4:16",
+          "score": 0.6162,
+          "relevant": true
+        },
+        {
+          "chunk_id": "be-rabbitmq-queues:4:29",
+          "score": 0.5875,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-rabbitmq-queues:4:7",
+          "score": 0.5555,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-rabbitmq-queues:4:6",
+          "score": 0.5411,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-rabbitmq-queues:1:0",
+          "score": 0.5273,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-rabbitmq-queues:3:9",
+          "score": 0.4967,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-045",
+      "question": "What is LLM08 in the OWASP Top 10 for LLM applications?",
+      "covered": true,
+      "tags": [
+        "exact_term",
+        "number"
+      ],
+      "best_score": 0.5709613284222699,
+      "first_relevant_rank": 1,
+      "recall": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 1.0,
+        "3": 0.3333333333333333,
+        "5": 0.2,
+        "10": 0.1
+      },
+      "reciprocal_rank": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall_after_threshold": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "ranked": [
+        {
+          "chunk_id": "ai-owasp-llm-top10:3:0",
+          "score": 0.571,
+          "relevant": true
+        },
+        {
+          "chunk_id": "ai-owasp-llm-top10:0:8",
+          "score": 0.5617,
+          "relevant": false
+        },
+        {
+          "chunk_id": "ai-owasp-llm-top10:0:9",
+          "score": 0.5552,
+          "relevant": false
+        },
+        {
+          "chunk_id": "ai-owasp-llm-top10:0:0",
+          "score": 0.5264,
+          "relevant": false
+        },
+        {
+          "chunk_id": "ai-owasp-llm-top10:2:7",
+          "score": 0.5232,
+          "relevant": false
+        },
+        {
+          "chunk_id": "ai-owasp-llm-top10:1:0",
+          "score": 0.5142,
+          "relevant": false
+        },
+        {
+          "chunk_id": "ai-owasp-llm-top10:2:8",
+          "score": 0.5102,
+          "relevant": false
+        },
+        {
+          "chunk_id": "ai-owasp-llm-top10:0:7",
+          "score": 0.5094,
+          "relevant": false
+        },
+        {
+          "chunk_id": "ai-owasp-llm-top10:0:11",
+          "score": 0.5084,
+          "relevant": false
+        },
+        {
+          "chunk_id": "ai-owasp-llm-top10:0:12",
+          "score": 0.5064,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-046",
+      "question": "What does the tmp_path fixture give a pytest test?",
+      "covered": true,
+      "tags": [
+        "exact_term"
+      ],
+      "best_score": 0.6692796718809921,
+      "first_relevant_rank": 1,
+      "recall": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 1.0,
+        "3": 0.6666666666666666,
+        "5": 0.4,
+        "10": 0.2
+      },
+      "reciprocal_rank": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall_after_threshold": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "ranked": [
+        {
+          "chunk_id": "fund-pytest-getting-started:0:10",
+          "score": 0.6693,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fund-pytest-getting-started:0:11",
+          "score": 0.6681,
+          "relevant": true
+        },
+        {
+          "chunk_id": "fund-pytest-getting-started:0:12",
+          "score": 0.3871,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-pytest-getting-started:0:4",
+          "score": 0.3616,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-pytest-getting-started:0:2",
+          "score": 0.3386,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-pytest-getting-started:0:6",
+          "score": 0.3302,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-pytest-getting-started:0:7",
+          "score": 0.3257,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-pytest-getting-started:0:0",
+          "score": 0.319,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-pytest-getting-started:0:8",
+          "score": 0.3132,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-pytest-getting-started:0:1",
+          "score": 0.3054,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-047",
+      "question": "What does SKIP LOCKED do in a PostgreSQL SELECT FOR UPDATE query?",
+      "covered": true,
+      "tags": [
+        "near_domain",
+        "exact_term"
+      ],
+      "best_score": 0.5524565897659397,
+      "first_relevant_rank": 1,
+      "recall": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 1.0,
+        "3": 0.6666666666666666,
+        "5": 0.8,
+        "10": 0.5
+      },
+      "reciprocal_rank": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall_after_threshold": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "ranked": [
+        {
+          "chunk_id": "db-postgres-locking-explain:2:59",
+          "score": 0.5525,
+          "relevant": true
+        },
+        {
+          "chunk_id": "db-postgres-locking-explain:2:82",
+          "score": 0.5521,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-postgres-locking-explain:2:58",
+          "score": 0.5465,
+          "relevant": true
+        },
+        {
+          "chunk_id": "db-postgres-locking-explain:2:62",
+          "score": 0.537,
+          "relevant": true
+        },
+        {
+          "chunk_id": "db-postgres-locking-explain:2:60",
+          "score": 0.5051,
+          "relevant": true
+        },
+        {
+          "chunk_id": "db-postgres-locking-explain:2:61",
+          "score": 0.496,
+          "relevant": true
+        },
+        {
+          "chunk_id": "db-postgres-mvcc:1:7",
+          "score": 0.4879,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-postgres-locking-explain:0:19",
+          "score": 0.483,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-postgres-locking-explain:2:63",
+          "score": 0.4774,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-postgres-locking-explain:0:10",
+          "score": 0.4744,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-048",
+      "question": "How do I add a HEALTHCHECK instruction to a Dockerfile?",
+      "covered": false,
+      "tags": [
+        "near_domain"
+      ],
+      "best_score": 0.520412974276563,
+      "first_relevant_rank": null,
+      "recall": {},
+      "precision": {},
+      "reciprocal_rank": {},
+      "recall_after_threshold": {},
+      "ranked": [
+        {
+          "chunk_id": "devops-kubernetes-lifecycle-probes:1:6",
+          "score": 0.5204,
+          "relevant": false
+        },
+        {
+          "chunk_id": "devops-kubernetes-lifecycle-probes:1:2",
+          "score": 0.499,
+          "relevant": false
+        },
+        {
+          "chunk_id": "devops-kubernetes-lifecycle-probes:1:5",
+          "score": 0.4937,
+          "relevant": false
+        },
+        {
+          "chunk_id": "devops-kubernetes-lifecycle-probes:1:9",
+          "score": 0.4926,
+          "relevant": false
+        },
+        {
+          "chunk_id": "devops-kubernetes-lifecycle-probes:1:10",
+          "score": 0.4886,
+          "relevant": false
+        },
+        {
+          "chunk_id": "devops-kubernetes-lifecycle-probes:1:8",
+          "score": 0.4799,
+          "relevant": false
+        },
+        {
+          "chunk_id": "devops-kubernetes-lifecycle-probes:1:13",
+          "score": 0.4781,
+          "relevant": false
+        },
+        {
+          "chunk_id": "devops-kubernetes-lifecycle-probes:1:1",
+          "score": 0.4773,
+          "relevant": false
+        },
+        {
+          "chunk_id": "devops-kubernetes-lifecycle-probes:1:14",
+          "score": 0.473,
+          "relevant": false
+        },
+        {
+          "chunk_id": "devops-kubernetes-lifecycle-probes:1:0",
+          "score": 0.4608,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-049",
+      "question": "How do I trigger a GitHub Actions workflow manually with workflow_dispatch?",
+      "covered": true,
+      "tags": [
+        "near_domain",
+        "exact_term"
+      ],
+      "best_score": 0.6908807013436156,
+      "first_relevant_rank": 1,
+      "recall": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 1.0,
+        "3": 0.3333333333333333,
+        "5": 0.2,
+        "10": 0.3
+      },
+      "reciprocal_rank": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall_after_threshold": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "ranked": [
+        {
+          "chunk_id": "devops-github-actions-events:0:70",
+          "score": 0.6909,
+          "relevant": true
+        },
+        {
+          "chunk_id": "devops-github-actions-events:0:60",
+          "score": 0.5954,
+          "relevant": false
+        },
+        {
+          "chunk_id": "devops-github-actions-ci-cd:2:3",
+          "score": 0.589,
+          "relevant": false
+        },
+        {
+          "chunk_id": "devops-github-actions-events:0:61",
+          "score": 0.5767,
+          "relevant": false
+        },
+        {
+          "chunk_id": "devops-github-actions-ci-cd:1:1",
+          "score": 0.5371,
+          "relevant": false
+        },
+        {
+          "chunk_id": "devops-github-actions-events:0:71",
+          "score": 0.5354,
+          "relevant": true
+        },
+        {
+          "chunk_id": "devops-github-actions-events:0:69",
+          "score": 0.528,
+          "relevant": false
+        },
+        {
+          "chunk_id": "devops-github-actions-events:0:0",
+          "score": 0.525,
+          "relevant": false
+        },
+        {
+          "chunk_id": "devops-github-actions-events:0:72",
+          "score": 0.5219,
+          "relevant": true
+        },
+        {
+          "chunk_id": "devops-github-actions-ci-cd:3:4",
+          "score": 0.5209,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-050",
+      "question": "How do Kafka consumer groups rebalance partitions between consumers?",
+      "covered": true,
+      "tags": [
+        "near_domain"
+      ],
+      "best_score": 0.6300231863781919,
+      "first_relevant_rank": 1,
+      "recall": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "precision": {
+        "1": 1.0,
+        "3": 0.6666666666666666,
+        "5": 0.6,
+        "10": 0.3
+      },
+      "reciprocal_rank": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recall_after_threshold": {
+        "1": 1.0,
+        "3": 1.0,
+        "5": 1.0,
+        "10": 1.0
+      },
+      "ranked": [
+        {
+          "chunk_id": "be-kafka-design-consumers:0:27",
+          "score": 0.63,
+          "relevant": true
+        },
+        {
+          "chunk_id": "be-kafka-design-consumers:0:64",
+          "score": 0.6156,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-kafka-design-consumers:0:17",
+          "score": 0.6011,
+          "relevant": true
+        },
+        {
+          "chunk_id": "be-kafka-design-consumers:0:25",
+          "score": 0.6009,
+          "relevant": true
+        },
+        {
+          "chunk_id": "be-kafka-design-consumers:0:15",
+          "score": 0.5944,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-kafka-design-consumers:0:42",
+          "score": 0.585,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-kafka-design-consumers:0:47",
+          "score": 0.574,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-kafka-design-consumers:0:43",
+          "score": 0.5635,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-kafka-design-consumers:0:45",
+          "score": 0.5479,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-kafka-introduction:0:7",
+          "score": 0.5382,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-051",
+      "question": "How does Pulumi manage infrastructure state locking?",
+      "covered": false,
+      "tags": [
+        "near_domain"
+      ],
+      "best_score": 0.49561532677498155,
+      "first_relevant_rank": null,
+      "recall": {},
+      "precision": {},
+      "reciprocal_rank": {},
+      "recall_after_threshold": {},
+      "ranked": [
+        {
+          "chunk_id": "db-postgres-mvcc:1:30",
+          "score": 0.4956,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-postgres-locking-explain:0:17",
+          "score": 0.4716,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-postgres-locking-explain:0:2",
+          "score": 0.4601,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-postgres-locking-explain:0:16",
+          "score": 0.4593,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-postgres-locking-explain:0:15",
+          "score": 0.4554,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-postgres-locking-explain:0:1",
+          "score": 0.4536,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-postgres-locking-explain:0:4",
+          "score": 0.4446,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-postgres-locking-explain:0:6",
+          "score": 0.4426,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-postgres-locking-explain:0:11",
+          "score": 0.4373,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-postgres-locking-explain:0:5",
+          "score": 0.4349,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-052",
+      "question": "How does Redis Sentinel handle automatic failover?",
+      "covered": false,
+      "tags": [
+        "near_domain"
+      ],
+      "best_score": 0.4727271485015626,
+      "first_relevant_rank": null,
+      "recall": {},
+      "precision": {},
+      "reciprocal_rank": {},
+      "recall_after_threshold": {},
+      "ranked": [
+        {
+          "chunk_id": "be-system-design-primer:0:51",
+          "score": 0.4727,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-system-design-primer:0:50",
+          "score": 0.4694,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-kafka-design-consumers:0:48",
+          "score": 0.452,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-kafka-design-consumers:0:49",
+          "score": 0.4508,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-kafka-design-consumers:0:46",
+          "score": 0.4455,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-rabbitmq-queues:4:25",
+          "score": 0.4426,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-kafka-design-consumers:0:60",
+          "score": 0.4349,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-kafka-design-consumers:0:65",
+          "score": 0.4318,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-kafka-design-consumers:0:51",
+          "score": 0.4226,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-kafka-design-consumers:0:53",
+          "score": 0.4209,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-053",
+      "question": "How does the Rust borrow checker enforce lifetimes at compile time?",
+      "covered": false,
+      "tags": [
+        "near_domain"
+      ],
+      "best_score": 0.38928822077778025,
+      "first_relevant_rank": null,
+      "recall": {},
+      "precision": {},
+      "reciprocal_rank": {},
+      "recall_after_threshold": {},
+      "ranked": [
+        {
+          "chunk_id": "fe-typescript-handbook:3:13",
+          "score": 0.3893,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-go-effective:0:90",
+          "score": 0.3796,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fe-typescript-handbook:3:12",
+          "score": 0.3751,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fe-typescript-handbook:3:4",
+          "score": 0.3551,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fe-typescript-handbook:2:23",
+          "score": 0.3522,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-go-effective:0:89",
+          "score": 0.3446,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fe-typescript-handbook:3:23",
+          "score": 0.3396,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fe-typescript-handbook:3:25",
+          "score": 0.339,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fe-typescript-handbook:3:21",
+          "score": 0.3327,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-go-effective:0:88",
+          "score": 0.3321,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-054",
+      "question": "When should I use CSS Grid subgrid?",
+      "covered": false,
+      "tags": [
+        "near_domain"
+      ],
+      "best_score": 0.32616588470302715,
+      "first_relevant_rank": null,
+      "recall": {},
+      "precision": {},
+      "reciprocal_rank": {},
+      "recall_after_threshold": {},
+      "ranked": [
+        {
+          "chunk_id": "be-kafka-design-consumers:0:68",
+          "score": 0.3262,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fe-react-core:2:35",
+          "score": 0.3244,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fe-mdn-accessibility:1:6",
+          "score": 0.3173,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fe-mdn-accessibility:2:10",
+          "score": 0.3159,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fe-mdn-accessibility:2:9",
+          "score": 0.3117,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fe-react-core:2:23",
+          "score": 0.3077,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fe-mdn-accessibility:2:30",
+          "score": 0.3046,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-graphql-learn:0:12",
+          "score": 0.2997,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fe-mdn-accessibility:1:37",
+          "score": 0.2968,
+          "relevant": false
+        },
+        {
+          "chunk_id": "db-postgres-locking-explain:1:28",
+          "score": 0.2955,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-055",
+      "question": "How do ICE and STUN work together in WebRTC?",
+      "covered": false,
+      "tags": [
+        "near_domain",
+        "acronym"
+      ],
+      "best_score": 0.33960155360135985,
+      "first_relevant_rank": null,
+      "recall": {},
+      "precision": {},
+      "reciprocal_rank": {},
+      "recall_after_threshold": {},
+      "ranked": [
+        {
+          "chunk_id": "sec-owasp-auth-oauth-jwt:1:22",
+          "score": 0.3396,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-system-design-primer:0:128",
+          "score": 0.3299,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-system-design-primer:0:125",
+          "score": 0.3258,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-mdn-networking-tls:3:0",
+          "score": 0.3244,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-system-design-primer:0:131",
+          "score": 0.3127,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-grpc-core:1:4",
+          "score": 0.2995,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-mdn-networking-tls:3:4",
+          "score": 0.2958,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-mdn-networking-tls:3:8",
+          "score": 0.2958,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-system-design-primer:0:130",
+          "score": 0.2868,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-mdn-networking-tls:3:9",
+          "score": 0.2867,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-056",
+      "question": "How does PyTorch DistributedDataParallel synchronize gradients?",
+      "covered": false,
+      "tags": [
+        "near_domain",
+        "exact_term"
+      ],
+      "best_score": 0.4044457454646499,
+      "first_relevant_rank": null,
+      "recall": {},
+      "precision": {},
+      "reciprocal_rank": {},
+      "recall_after_threshold": {},
+      "ranked": [
+        {
+          "chunk_id": "fund-python-concurrency:2:13",
+          "score": 0.4044,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-python-concurrency:2:12",
+          "score": 0.3645,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-go-effective:0:110",
+          "score": 0.3495,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-python-concurrency:2:2",
+          "score": 0.3407,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-python-concurrency:2:11",
+          "score": 0.3338,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-go-effective:0:109",
+          "score": 0.3336,
+          "relevant": false
+        },
+        {
+          "chunk_id": "be-system-design-primer:0:45",
+          "score": 0.3331,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-python-concurrency:2:10",
+          "score": 0.3331,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-python-concurrency:2:15",
+          "score": 0.3328,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fund-python-concurrency:2:16",
+          "score": 0.3322,
+          "relevant": false
+        }
+      ]
+    },
+    {
+      "id": "q-057",
+      "question": "How do SvelteKit form actions progressively enhance forms?",
+      "covered": false,
+      "tags": [
+        "near_domain"
+      ],
+      "best_score": 0.3863275116156689,
+      "first_relevant_rank": null,
+      "recall": {},
+      "precision": {},
+      "reciprocal_rank": {},
+      "recall_after_threshold": {},
+      "ranked": [
+        {
+          "chunk_id": "fe-react-core:1:58",
+          "score": 0.3863,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fe-react-core:0:62",
+          "score": 0.3701,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fe-react-core:1:53",
+          "score": 0.3671,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fe-react-core:0:60",
+          "score": 0.3579,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fe-mdn-accessibility:2:35",
+          "score": 0.3438,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fe-react-core:1:56",
+          "score": 0.3298,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fe-react-core:1:60",
+          "score": 0.3286,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fe-mdn-accessibility:2:32",
+          "score": 0.3237,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fe-react-core:1:61",
+          "score": 0.3129,
+          "relevant": false
+        },
+        {
+          "chunk_id": "fe-react-core:1:59",
+          "score": 0.3129,
+          "relevant": false
+        }
+      ]
+    }
+  ]
+}

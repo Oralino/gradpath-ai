@@ -931,6 +931,8 @@ from gradpath.ingestion.clean import strip_templates  # noqa: E402
         ("</Steps>", ""),
         ("<InDocAd />", ""),
         ("Plain text with a < b and {braces}.", "Plain text with a < b and {braces}."),
+        ("## Adding state {/*adding-state*/}", "## Adding state"),
+        ("{/* anchor comment */}", ""),
     ],
 )
 def test_strip_templates(line, expected):
@@ -940,11 +942,15 @@ def test_strip_templates(line, expected):
 def test_clean_markdown_keeps_code_fences_and_drops_markup_only_lines():
     md = (
         '---\ntitle: X\n---\n# Pods\n{{< note >}}\nRead {{< glossary_tooltip text="this" >}}.\n'
-        "{{< /note >}}\n```yaml\nrun: echo {% raw %}${{ secrets.X }}{% endraw %}\n```\n"
+        "{{< /note >}}\n## Heading {/*slug*/}\n"
+        "```jsx\n{/* kept inside code */}\n```\n"
+        "```yaml\nrun: echo {% raw %}${{ secrets.X }}{% endraw %}\n```\n"
         "<Steps>\nEnd.\n"
     )
     title, text = clean_markdown(md)
     assert title == "Pods"
     assert "Note:\nRead this." in text
+    assert "## Heading\n" in text and "{/*slug*/}" not in text
+    assert "{/* kept inside code */}" in text
     assert "{% raw %}${{ secrets.X }}{% endraw %}" in text  # code is never touched
     assert "<Steps>" not in text and "{{<" not in text
