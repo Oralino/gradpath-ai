@@ -161,7 +161,9 @@ def test_the_page_reports_a_wrong_secret(page):
 def test_a_weak_proxy_secret_is_refused_in_every_mode(monkeypatch):
     from gradpath.api.main import REDIRECT_VARS, check_live_settings
 
-    for name in REDIRECT_VARS:  # a shell inside a Claude Code session can export these
+    # A shell inside a Claude Code session can export the redirect variables, and CI sets
+    # LLM_PROVIDER; live mode refuses both, so the "strong secret starts" check needs neither.
+    for name in (*REDIRECT_VARS, "LLM_PROVIDER"):
         monkeypatch.delenv(name, raising=False)
     for mode in ("local", "live"):
         weak = Settings(_env_file=None, app_mode=mode, proxy_shared_secret=SecretStr("abc"))
