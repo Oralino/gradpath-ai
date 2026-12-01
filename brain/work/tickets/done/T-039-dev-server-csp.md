@@ -5,8 +5,8 @@ enforcing default [T-037](../done/T-037-security-audit-hardening.md); threat mod
 [SECURITY.md](../../../engineering/SECURITY.md).
 
 - **Type:** change
-- **Status:** in progress
-- **Opened:** 2026-12-01 · **Closed:**
+- **Status:** done
+- **Opened:** 2026-12-01 · **Closed:** 2026-12-01
 - **GitHub Issue:** none
 
 ## Summary
@@ -32,11 +32,12 @@ on localhost only.
 
 ## Changes
 - Branch: `fix/t-039-dev-server-csp`
-- PR:
+- PR: [#29](https://github.com/Oralino/gradpath-ai/pull/29)
 - Files touched: `frontend/proxy.ts` (`proxy`: early return in development), `frontend/proxy.test.ts`
   (dev vs production-on-localhost test); `SECURITY.md`, `ARCHITECTURE.md` (stale "no CSP yet" line
   replaced), `WALKTHROUGH.md` (stale `script-src 'self'` line replaced, decision added).
 - Commits (hash, message):
+  - `9b8b5cb` fix: send no page CSP from the local dev server (T-039)
 
 ## Verification
 - Frontend: lint, typecheck, 481 tests passed. The new test: in development there is no CSP, no
