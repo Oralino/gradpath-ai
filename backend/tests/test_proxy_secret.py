@@ -286,17 +286,19 @@ def test_without_a_secret_nothing_is_blocked(monkeypatch):
 
 
 @pytest.mark.parametrize("path", ["/api/health", "/api/nothing-here"])
-def test_every_reply_carries_the_browser_protections(path):
+def test_every_reply_carries_the_browser_protections(monkeypatch, path):
+    monkeypatch.delenv("CSP_REPORT_ONLY", raising=False)
     reply = TestClient(create_app(use_lifespan=False)).get(path)
     assert reply.headers["x-frame-options"] == "DENY"
     assert reply.headers["x-content-type-options"] == "nosniff"
     assert reply.headers["referrer-policy"] == "strict-origin-when-cross-origin"
-    assert "content-security-policy-report-only" in reply.headers
+    assert "content-security-policy" in reply.headers
 
 
-def test_the_guards_own_refusals_carry_them_too(guarded):
+def test_the_guards_own_refusals_carry_them_too(monkeypatch, guarded):
+    monkeypatch.delenv("CSP_REPORT_ONLY", raising=False)
     reply = guarded.get("/api/search")  # SiteOnly's 403, sent before the app runs
     assert reply.status_code == 403
     assert reply.headers["x-frame-options"] == "DENY"
     assert reply.headers["x-content-type-options"] == "nosniff"
-    assert "content-security-policy-report-only" in reply.headers
+    assert "content-security-policy" in reply.headers

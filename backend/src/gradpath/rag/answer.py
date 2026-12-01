@@ -180,7 +180,7 @@ def answer_question(
     valid = [cid for cid in dict.fromkeys(reply.cited_chunk_ids) if cid in by_id]
     invented = [cid for cid in reply.cited_chunk_ids if cid not in by_id]
     if invented:
-        log.warning("dropped citations that were not retrieved: %s", invented)
+        log.warning("dropped %d citation(s) that were not retrieved", len(invented))
 
     if reply.insufficient_evidence or not reply.answer.strip():
         return ChatAnswer(

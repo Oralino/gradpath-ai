@@ -5,7 +5,7 @@ GradPath's own threat model: for each threat in the owner's reference guides
 applies them. Architecture is in [ARCHITECTURE.md](ARCHITECTURE.md), open work in
 [`../work/TASKS.md`](../work/TASKS.md).
 
-Written 2026-11-18 (Milestone 4) from the code on `feat/t-006-router-fallback`. Update it when a
+Written 2026-11-18 (Milestone 4); updated 2026-12-01 (T-037) from the code on `main`. Update it when a
 milestone changes the attack surface (login, uploads, frontend, deploy).
 
 **Principle (from the guides):** the model is not the security boundary. Limits, ids, routes,
@@ -44,14 +44,14 @@ Status key: ✅ defended · ⚠️ gap, fix now · 🕒 applies from a later mil
 | Threat | Status | Where / defence today | Gap and when |
 |---|---|---|---|
 | SQL injection | — | No SQL database. Qdrant is queried through its client with typed filters, never string-built queries. | If a database is added (accounts, Later), parameterised queries only. |
-| XSS | ✅ / 🕒 8 | API returns JSON only; model text is bounded (1,000 chars, router reason 200). The frontend (Milestone 6, release-checked 2026-11-20) follows the rules in the next column. | Keep these rules: render model and retrieved text as plain text (React escaping, no `dangerouslySetInnerHTML`, no raw-HTML markdown: only the safe subset in `frontend/lib/modelText.ts`, parsed to data and rendered as fixed React elements, links reduced to their text); links only `http(s)` and only `source_url` values from the manifest. Source search (T-018) returns retrieved excerpts: same rule, plain text only, links only from `source_url`. Content-Security-Policy: deferred to T-030, designed with the provider layer (T-029, owner 2026-11-28). |
-| CSRF | ✅ | One cookie since T-026 (`gp_session`, SameSite=Lax: browsers don't send it on a cross-site POST); the visitor key is a custom header a form can't set, and every model route needs it; FastAPI rejects every content type a form can send (measured: `text/plain`, url-encoded, multipart, none -> 422); `OriginCheck` refuses a POST whose `Origin` isn't in `ALLOWED_ORIGINS` (403, before anything runs); no CORS middleware, so cross-origin reads and preflights get no permission (T-018 step 8, `test_cross_site.py`, checked through `next dev`). | Milestone 8: add the deployed frontend's origin to `ALLOWED_ORIGINS` and check that Vercel's rewrite forwards the browser's `Origin` (if it drops it, requests arrive with none and pass, which is still safe; if it rewrites it, allow that value). Make a real POST through the deployed site and one with a forged foreign `Origin` through the Vercel URL (expect 403); preview-deployment URLs get 403 unless listed. |
+| XSS | ✅ | API returns JSON only; model text is bounded (1,000 chars, router reason 200). The frontend follows strict plain-text rendering (React escaping, no `dangerouslySetInnerHTML`, no raw-HTML markdown: only the safe subset in `frontend/lib/modelText.ts` rendered as fixed React elements, links stripped to text); links only `http(s)` (`frontend/lib/safeUrl.ts`) and only `source_url` values from the manifest. Enforcing nonce-based Content-Security-Policy (`frontend/proxy.ts` + `api/main.py`, T-030, enforcing by default since T-037). | Keep plain-text rendering and URL checks on any new UI components. |
+| CSRF | ✅ | One cookie since T-026 (`gp_session`, SameSite=Lax: browsers don't send it on a cross-site POST); the visitor key is a custom header a form can't set, and every model route needs it; FastAPI rejects every content type a form can send (measured: `text/plain`, url-encoded, multipart, none -> 422); `OriginCheck` refuses a POST whose `Origin` isn't in `ALLOWED_ORIGINS` (403, before anything runs); no CORS middleware, so cross-origin reads and preflights get no permission (T-018 step 8, `test_cross_site.py`). | Deployed Vercel site verified 2026-12-01: forged foreign `Origin` returns 403 `cross_site`. Preview deployments get 403 unless listed. |
 | SSRF | ✅ | `ingestion/fetch.py`: only manifest URLs with status `approved`; robots.txt re-checked on every redirect hop; content-type allow-list; at most 5 redirects. Users can't submit URLs. | Fixed in T-007: every URL and redirect hop must be https on port 443 and a manifest host; private, numeric and localhost hosts refused. Known limit: no DNS check of a manifest host. |
-| Path traversal | ✅ | `workflows/cli.py` `out_allowed`: a real profile's results only under `private/`; `evaluation/workflow_eval.py` `load_profile` refuses paths outside the repo. The API takes no file paths. | Uploads (7) must never use a client file name as a path. |
-| Unsafe file uploads | ✅ | T-032: `POST /api/profile/extract-text` handles PDF and DOCX in memory only (multipart parsed directly into bytearray; zero disk temp files at any size). Enforces 2 MB body size limit (handler read cap + middleware exception), magic bytes (`%PDF-` / `PK\x03\x04` + `word/document.xml`), DOCX zip-bomb decompression caps (5 MB uncompressed, 200 entries), max 10 PDF pages. Runs in a worker thread (`anyio.to_thread.run_sync`) with concurrency capped at 2 (`limits.EXTRACT`, else 503). Files are never written to disk, never executed, never served back, and never logged. | Verified in `test_resume_extract.py`. |
-| Remote code execution | ✅ | No `eval`, `exec`, `pickle`, `shell=True` or `yaml.load` in `src/` (checked 2026-11-18). Models have no tools (see 07 Excessive agency). | Keep it that way; the release secret scan can grep for these. |
+| Path traversal | ✅ | `workflows/cli.py` `out_allowed`: a real profile's results only under `private/`; `evaluation/workflow_eval.py` `load_profile` refuses paths outside the repo. The API takes no file paths. | Uploads (7) never use a client file name as a path. |
+| Unsafe file uploads | ✅ | T-032 / T-037: `POST /api/profile/extract-text` handles PDF and DOCX in memory only (multipart parsed directly into bytearray; zero disk temp files at any size). Enforces 2 MB body size limit (handler read cap + middleware exception), magic bytes (`%PDF-` / `PK\x03\x04` + `word/document.xml`), DOCX zip-bomb decompression caps (5 MB uncompressed checked both in central directory and by streaming real decompressed bytes in 64 KB chunks so spoofed headers are rejected, 200 entries), max 10 PDF pages. Runs in a worker thread (`anyio.to_thread.run_sync`) with concurrency capped at 2 (`limits.EXTRACT`, else 503). Files are never written to disk, never executed, never served back, and never logged. | Verified in `test_resume_extract.py`. |
+| Remote code execution | ✅ | No `eval`, `exec`, `pickle`, `shell=True` or `yaml.load` in `src/` (re-checked 2026-12-01). Models have no tools (see 07 Excessive agency). | Keep it that way; the release secret scan greps for these. |
 | Insecure deserialization | ✅ | JSON only, parsed by Pydantic with `extra="forbid"` on every request body. | — |
-| Security misconfiguration | 🕒 8 | Settings typed in `config.py`; secrets are `SecretStr`; `.env` gitignored. | Security headers (T-020 step 5): `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` on every page (`next.config.ts` `headers()`) and every API reply (`SecurityHeaders` in `api/main.py`, because `headers()` doesn't reach the external `/api` rewrite; Vercel passes the API's headers through); HSTS from Vercel. Content-Security-Policy deferred to T-030 (after T-029, owner 2026-11-28). Debug off. `/docs`, `/redoc`, `/openapi.json` decided (T-020 step 4): unreachable on the deployed site (`SiteOnly` refuses direct calls to Render; the site forwards only `/api/*`), available locally. |
+| Security misconfiguration | ✅ | Settings typed in `config.py`; secrets are `SecretStr`; `.env` gitignored. Security headers (`X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, HSTS on Vercel) and enforcing CSP (`CSP_REPORT_ONLY=true` opts into report-only, T-037) on every page and API reply (`next.config.ts`, `frontend/proxy.ts`, `SecurityHeaders` in `api/main.py`). Debug off; `/docs`, `/redoc`, `/openapi.json`, `/api/debug/forwarded`, `/api/demo` return 404 through the site (`SiteOnly` refuses direct Render calls). | Verified on live site 2026-12-01. |
 
 ## 02 Authentication and access control
 
@@ -62,7 +62,7 @@ session cookie; the rows below say how each threat applies to it.
 |---|---|---|
 | Brute force, password spraying, credential stuffing | ✅ | No passwords at all since T-026 (the T-018 passcode and its per-IP lock are gone): GitHub does the authentication. The session cookie is HMAC-SHA256 signed with a 32+ character `SESSION_SECRET` (constant-time compare), so guessing one is hopeless and a forged cookie locks nobody out. Sign-in routes have a per-IP limit (10/min, 50/day). |
 | Session hijacking, session fixation, login CSRF | ✅ | T-026: `gp_session` is HttpOnly, Secure, SameSite=Lax (Strict would drop the cookie on GitHub's redirect back), 1 day, signed with a purpose so the sign-in cookie can't pass as it; a new value at every sign-in (no fixation: the server never accepts an unsigned id). Login CSRF: a random `state` in a signed 10-minute cookie must match the callback (constant time), plus PKCE. No open redirect: every redirect is built from `PUBLIC_SITE_URL`. Known limits: sign-out deletes the browser's cookie but a copied cookie stays valid for its day (block the numeric id, or change `SESSION_SECRET` to sign everyone out); the GitHub token is never stored or logged and carries no scopes (public profile only), but is not revoked and doesn't expire (an OAuth App has no expiry setting; the 8-hour expiry is a GitHub App option, checked 2026-11-28); the visitor can revoke it under GitHub → Settings → Applications. |
-| Privilege escalation, broken access control | 🕒 7 | One role (visitor). Settings that cost money (revision limit, model choice) come only from server settings, never from the request: already true for `max_revisions` (`api/career.py`). |
+| Privilege escalation, broken access control | ✅ | One role (visitor). Settings that cost money (revision limit, model choice, mode) come only from server settings, never from the request (`api/career.py`, `config.py`). |
 | IDOR / BOLA | ✅ | Live mode (T-018 step 5): each run is bound to the key that started it (HMAC owner tag; another key gets the same 404 as an unknown id). Run ids (T-016): random uuid4, validated, not listable, the same 404 for unknown/expired/malformed; a run record never holds the posting or profile; the result (profile-derived reasoning) is kept in memory for 15 min after the run, at most 20 runs. Anyone holding a run id can read that result until it expires. Guide 02 says unguessable ids aren't access control: done for live mode (above); local mode stays unbound (one user). |
 
 ## 03 API security
@@ -73,25 +73,25 @@ session cookie; the rows below say how each threat applies to it.
 | Mass assignment | ✅ | `extra="forbid"`; the workflow refuses node writes to protected keys (`workflows/graph.py` `_wrap`). | — |
 | Excessive data exposure | ✅ | Fixed error messages (`api/main.py`); exception text never returned; results are typed response models. 422s carry only `loc`/`msg`/`type`: no `input` or `ctx`, unknown field names and non-identifier locations masked (`safe_validation_errors`, T-018 step 6). | — |
 | Resource limits | ✅ | Concurrency caps (`api/limits.py`: chat 2, jobs 1, career 1, search 2, extract 2, else 503); source search embeds without waiting or retrying (`ThrottledEmbeddings.embed_query_now`: a full Voyage window or a 429 answers 429 at once, one Voyage request at most, T-018); revision limit 0–3; recursion backstop. | Workflow time budget done (T-006: 300 s, then a labelled fallback); per-IP rate limits done (T-018 step 7, `api/ratelimit.py`). |
-| Inventory | ✅ | Routes listed in `api/main.py` (resume import T-014; run start and poll T-016; `/api/search`, T-018; relay T-029; text extraction T-032). `test_mode_guard.py` fails if a route is added without being listed as open or guarded. | Keep the list in ARCHITECTURE.md current. |
+| Inventory | ✅ | Routes listed in `test_mode_guard.py` (resume import T-014; run start and poll T-016; `/api/search`, T-018; relay T-029; text extraction T-032). `test_mode_guard.py` fails if either an OpenAPI route or a hidden `include_in_schema=False` route (T-037) is added without being listed. | Keep the list in ARCHITECTURE.md current. |
 
 ## 04 Network and infrastructure
 
 | Threat | Status | Defence / plan |
 |---|---|---|
-| DDoS, abuse of model routes | 🕒 7–8 | Concurrency caps, per-IP and per-user limits, and model routes only behind GitHub sign-in (live is the default; with no sign-in settings they stay off). Free tiers cap the damage: no payment method anywhere (owner rule), so nothing can bill. |
-| MITM | 🕒 8 | HTTPS on Vercel and Render; Anthropic, Voyage and Qdrant Cloud clients use HTTPS. Ingestion: https only (T-007). |
-| Exposed services | ✅ | Local Qdrant is a file, not a server; the API listens on localhost in development. |
-| Supply chain | ✅ | Exact pins in `uv.lock`, `uv sync --locked` in CI, GitHub Actions pinned to commit SHAs. CI scans the API image with Trivy on every push (T-020 step 5): fails on any HIGH or CRITICAL that has a fix, and on any CRITICAL at all; Debian's security fixes are installed at build time and the unused `pip` is removed. `pip-audit` and `npm audit` are manual release checks (both clean on 2026-11-28). | Accepted, no fix published yet (2026-11-28, 13 distinct HIGH in Debian 13 base packages): util-linux mount and nsenter flaws (4), acl, ncurses, sqlite FTS5/session (3), OpenSSL QUIC (2), systemd-homed, perl Archive-Tar. None is reachable by the API (no mounts, logins, QUIC, FTS5 or tar handling); each is picked up by the next build once Debian ships a fix, and CI fails if one stays unfixed after that. Later option: a minimal base image without these packages (Chainguard's free `python:latest` scanned with 0 findings on 2026-11-28, but it is Python 3.15 with no version pinning on the free tier and no shell; see the T-020 ticket). A future accepted CRITICAL goes in `.trivyignore` with a reason and an expiry date. |
+| DDoS, abuse of model routes | ✅ | Concurrency caps, per-IP and per-user limits, and model routes only behind GitHub sign-in (live is the default; with no sign-in settings they stay off). Free tiers cap the damage: no payment method anywhere (owner rule), so nothing can bill. |
+| MITM | ✅ | HTTPS on Vercel and Render (HSTS `max-age=63072000; includeSubDomains; preload`); Anthropic, Voyage and Qdrant Cloud clients use HTTPS. Ingestion: https only (T-007). |
+| Exposed services | ✅ | Local Qdrant is a file, not a server; the API listens on localhost in development; Render sits behind `SiteOnly`. |
+| Supply chain | ✅ | Exact pins in `uv.lock`, `uv sync --locked` in CI, GitHub Actions pinned to commit SHAs. CI scans the API image with Trivy on every push (T-020 step 5): fails on any HIGH or CRITICAL that has a fix, and on any CRITICAL at all; Debian's security fixes are installed at build time and the unused `pip` is removed. `pip-audit` and `npm audit` clean on 2026-12-01 (Dependabot alert #1 fixed in T-036). | Accepted, no fix published yet (2026-11-28, 13 distinct HIGH in Debian 13 base packages): util-linux mount and nsenter flaws (4), acl, ncurses, sqlite FTS5/session (3), OpenSSL QUIC (2), systemd-homed, perl Archive-Tar. None is reachable by the API (no mounts, logins, QUIC, FTS5 or tar handling); each is picked up by the next build once Debian ships a fix, and CI fails if one stays unfixed after that. Later option: a minimal base image without these packages (Chainguard's free `python:latest` scanned with 0 findings on 2026-11-28, but it is Python 3.15 with no version pinning on the free tier and no shell; see the T-020 ticket). A future accepted CRITICAL goes in `.trivyignore` with a reason and an expiry date. |
 
 ## 05 Database and data
 
 | Threat | Status | Defence / plan |
 |---|---|---|
-| Data breach, exfiltration | ✅ | No personal data stored: the repo holds only fictional sample profiles; the owner's real data lives in `private/` (gitignored). Nothing is persisted per request. |
+| Data breach, exfiltration | ✅ | No personal data stored: the repo holds only fictional sample profiles; the owner's real data lives in `private/` (gitignored, alongside `Test Resume/` since T-037). Nothing is persisted per request. |
 | Tampering, poisoning | ✅ | Only owner-approved, licence-checked sources (`source_manifest.csv`, `status=approved`); each chunk keeps its `document_id` and `source_url`; atomic rebuilds via an alias (T-005). Redirects can't leave the approved hosts (T-007). |
 | Backups | ✅ | The index is rebuildable from the manifest and the embedding cache; code and labels are on GitHub. |
-| Cryptography | 🕒 8 | Secrets only in `.env` locally and the hosts' environment settings when deployed; TLS in transit. |
+| Cryptography | ✅ | Secrets only in `.env` locally and the hosts' environment settings when deployed; TLS in transit. |
 
 ## 06 Human and organisational
 
@@ -108,9 +108,9 @@ Solo project, so the realistic risks are a phished account or a leaked key.
 | Direct prompt injection | ✅ | User text is data in delimited blocks (`workflows/prompting.py` `block()`, `rag/answer.py`); the router HTML-escapes the whole message and the model only names a `kind`, while code picks the route (`router/route.py`). Ids, statuses, pass/fail and limits are decided in code. Tested: `test_router.py`, the wf-004 injection eval case. | — |
 | Indirect prompt injection | ✅ | Retrieved chunks and postings are wrapped and labelled as data; models have no tools, so injected text can only bend wording. | Fixed in T-008: untrusted text is NFKC-normalised and stripped of invisible format characters, and any tag opener (or a look-alike bracket) followed by one of our tag names is neutralised. |
 | RAG poisoning | ✅ | See 05 Tampering: approved sources only, provenance per chunk, rebuild and rollback. | A diff review of changed chunks on re-ingest (Later). |
-| Sensitive information disclosure | ✅ | No secrets in prompts. Logs record exception types only (router, workflow retry filter, API handlers). Tracing redacts and is off for visitors (`tracing.py`). Voyage receives questions and requirement text, not the profile; Anthropic receives the job description and profile (needed for the task). Resume import (T-014, T-031): the pasted resume goes to the fast model once (via direct Claude call or relay `kind="resume"` for Ollama/llama.cpp), under `tracing_context(enabled=False)` (tested, also through `ChatClaudeCode`), is never logged or stored, and model/SDK errors are logged by type only; contact details are dropped by the prompt and scrubbed in code. | Live mode (T-018 step 5): the key travels in the `X-Anthropic-Key` header, is shape-checked, passed only to the model client and never logged, stored, traced or returned (tested in `test_visitor_key.py`); live refuses to start with a server key; the anthropic/httpx loggers are capped at WARNING. Still a release check on the deployed site. |
+| Sensitive information disclosure | ✅ | No secrets in prompts. Logs record exception types, indices, and counts only (`jobs/analyze.py` and `rag/answer.py` updated in T-037; router, workflow retry filter, API handlers). Tracing redacts and is off for visitors (`tracing.py`). Voyage receives questions and requirement text, not the profile; Anthropic receives the job description and profile (needed for the task). Resume import (T-014, T-031): the pasted resume goes to the fast model once (via direct Claude call or relay `kind="resume"` for Ollama/llama.cpp), under `tracing_context(enabled=False)` (tested, also through `ChatClaudeCode`), is never logged or stored, and model/SDK errors are logged by type only; contact details are dropped by the prompt and scrubbed in code. | Live mode (T-018 step 5, verified 2026-12-01): the key travels in the `X-Anthropic-Key` header, is shape-checked, passed only to the model client and never logged, stored, traced or returned (`test_visitor_key.py`); live refuses to start with a server key; the anthropic/httpx loggers are capped at WARNING. |
 | Cross-tenant leakage | — | Single shared public corpus; no user documents are indexed. | Rule: uploads are never added to the shared collection. |
-| Vector database attacks | ✅ / 🕒 8 | Local file store; only the ingest command writes. | Qdrant Cloud (8): key only on the server; use a read-only key for serving if the free tier offers one (check then). |
+| Vector database attacks | ✅ | Local file store locally; Qdrant Cloud key only on the Render server (separate from PC dev key). | Read-only Qdrant serving key remains an optional future check. |
 | Excessive agency | ✅ | No model has tools: `ChatClaudeCode` runs with `tools=[]`, `setting_sources=[]`, `max_turns=3` (`providers/claude_code.py`). Every output is a validated Pydantic model; nothing the model says triggers an action. | Keep: any future tool needs an allow-list and server-side checks. |
 | Insecure output handling | ✅ | Outputs validated; ids filtered to known facts and chunks; model text bounded; the frontend renders it as text (see XSS). | — |
 | Unbounded consumption | ✅ | Size limits, concurrency caps, revision limit, `max_turns`, one batched Voyage call per request; per-IP limits (T-018 step 7). The owner's Voyage key (T-020 step 2): every server-paid query embedding spends from a daily (300) and lifetime (20,000) budget stored in Qdrant, so restarts don't reset it, and search fails closed when it's spent (`retrieval/budget.py`); repeated questions reuse a cached vector keyed by a hash, with no query text stored (`retrieval/query_cache.py`); `SEARCH_ENABLED=false` turns public search off. | Time budget done (T-006). |
@@ -135,33 +135,33 @@ and answers. (A browser model, transformers.js, was tested and dropped in T-029 
 ## 08 Testing and operations
 - **Tests:** injection cases in `test_router.py` and the workflow tests (`test_workflow_*.py`); eval case
   wf-004; routing labels rt-026 to rt-028.
-- **Logging:** types and counts, never prompts or exception text; a route log comes in Milestone 4
-  step 6.
+- **Logging:** types, indices, and counts only, never prompts, model text, or exception text; route log in `logs/routes.jsonl` (T-006), `gradpath.*` INFO logging configured (T-027).
 - **Incident response (solo):** if a key leaks, revoke it at the provider first, then remove it from
   history; record what happened in a bug ticket.
 
 ## Release security checklist
 From guide 09, narrowed to this app. Run before each release; the project's release checks in
 `CLAUDE.md` point here.
-- [ ] Every request body is a Pydantic model with bounds and `extra="forbid"`.
-- [ ] No stack traces or exception text in responses or logs.
-- [ ] Model and retrieved text enters prompts only through the delimiting helpers.
-- [ ] Models have no tools; outputs are validated before use.
-- [ ] Concurrency, size, revision and time limits in place.
-- [ ] Secret scan: diff, logs, commit messages; no `.env` tracked.
-- [x] `uvx pip-audit` and `npm audit` clean (manual, checked 2026-11-28); CI's Trivy gate green.
+- [x] Every request body is a Pydantic model with bounds and `extra="forbid"`.
+- [x] No stack traces or exception text in responses, or in logs for model/SDK/validation errors (other unexpected errors log traceback server-side only).
+- [x] Model and retrieved text enters prompts only through the delimiting helpers.
+- [x] Models have no tools; outputs are validated before use.
+- [x] Concurrency, size, revision and time limits in place.
+- [x] Secret scan: diff, logs, commit messages; no `.env` tracked.
+- [x] `uvx pip-audit` and `npm audit` clean (re-checked 2026-12-01; Dependabot alert #1 fixed in T-036); CI's Trivy gate green.
       Trivy (free image CVE scan, locally or as a CI job) was also recommended to the owner:
       decide it with `pip-audit` and `npm audit` in T-020 step 5.
-- [ ] From Milestone 6: model text rendered as text; links `http(s)` only.
-- [ ] From Milestone 7: auth on model routes, per-IP limits, CORS allow-list, visitor key never
+- [x] From Milestone 6: model text rendered as text; links `http(s)` only.
+- [x] From Milestone 7: auth on model routes, per-IP limits, `OriginCheck` (`ALLOWED_ORIGINS`), visitor key never
       logged or traced, the API starts with no settings (live, features off; T-034), and the
       deployed `/api/health` reports `signin_enabled` and `models_enabled` true (a blank or
-      misspelled sign-in setting starts the site with sign-in off, silently).
-- [x] From Milestone 8 (checked 2026-11-28): HTTPS only (308 + HSTS), the three basic security
-      headers (CSP deferred to T-030), `/docs` unreachable on the deployed site, separate dev and prod
-      keys (Voyage: `gradpath-server` on Render; Qdrant: `render-api` on Render, the PC keeps its
-      own key). GitHub secret scanning, push protection, dependency graph and Dependabot alerts
-      turned on by the owner.
+      misspelled sign-in setting starts the site with sign-in off, silently; padded OAuth id/secret
+      rejected since T-035).
+- [x] From Milestone 8 (re-checked 2026-12-01): HTTPS only (308 + HSTS), basic security headers
+      and enforcing nonce-based CSP (`CSP_REPORT_ONLY` defaults enforcing since T-037), `/docs`
+      unreachable on the deployed site, separate dev and prod keys (Voyage: `gradpath-server` on
+      Render; Qdrant: `render-api` on Render, the PC keeps its own key). GitHub secret scanning,
+      push protection, dependency graph and Dependabot alerts turned on by the owner.
 - [x] GitHub sign-in (T-026, checked 2026-11-28): the OAuth App's callback is exactly
       `PUBLIC_SITE_URL/api/auth/github/callback` (no token-expiry option exists for an OAuth App:
       see the session row above); the client
@@ -204,6 +204,6 @@ From guide 09, narrowed to this app. Run before each release; the project's rele
 - [ ] Live deploy, proxy (T-018 step 7 review): check the real `X-Forwarded-For` chain on Render
       before setting `TRUSTED_PROXY_HOPS` (too low: every visitor shares one address, so the
       per-IP limits, sign-in's included, hit everyone at once; too high: a client-written entry
-      is trusted); run uvicorn so it
-      does not rewrite the client address from the header itself (`--no-proxy-headers`, or no
-      `FORWARDED_ALLOW_IPS=*`); decide `/docs`, `/redoc`, `/openapi.json` in live.
+      is trusted); run uvicorn with `--no-proxy-headers` (verified in `backend/Dockerfile`) and no
+      `FORWARDED_ALLOW_IPS=*`; `/docs`, `/redoc`, `/openapi.json` unreachable on the deployed site
+      (verified 404 on 2026-12-01).

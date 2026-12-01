@@ -5,6 +5,7 @@ Non-trivial work gets a ticket in `tickets/open/` (moved to `tickets/in-progress
 Milestones follow the spec's order, adjusted to the owner's decisions (`../product/REQUIREMENTS.md`).
 
 ## Current
+- [x] [T-037](tickets/done/T-037-security-audit-hardening.md): security audit hardening (DOCX streaming size check, log hygiene, hidden-route inventory, fail-safe enforcing CSP default, `.gitignore`, Dockerfile comment, and `SECURITY.md` refresh).
 - [x] [T-036](tickets/done/T-036-cross-spawn-cve.md): update `cross-spawn` (`7.0.6` -> `7.1.2`) in `frontend/package-lock.json` for Dependabot alert #1 (`GHSA-ghv9-86vm-4v8m` / `CVE-2026-137199`).
 - [x] [T-035](tickets/done/T-035-t034-followups.md): T-034 follow-ups (reject padded GitHub OAuth settings at startup, disable Ask/Job/Plan form controls when not set up, and update README/CLAUDE mode wording).
 - [x] [T-034](tickets/done/T-034-remove-demo-mode.md): remove demo mode and the recorded

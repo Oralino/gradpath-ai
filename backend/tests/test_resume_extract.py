@@ -217,6 +217,72 @@ def test_rejects_docx_zip_bomb_by_size_and_entry_count(local_client):
     assert plain(resp_entries.json()) == {"detail": DOCX_TOO_LARGE}
 
 
+def test_rejects_docx_zip_bomb_with_spoofed_central_directory_size(local_client, monkeypatch):
+    import struct
+
+    from gradpath.profiles import extract as extract_module
+
+    monkeypatch.setattr(extract_module, "MAX_DOCX_UNCOMPRESSED_BYTES", 1024)
+    raw = make_zip({"word/document.xml": b"x" * 2048})
+    # Spoof the uncompressed size fields (2048 -> 10) in both local header and central directory.
+    # Python's ZipExtFile stops at file_size=10 and raises BadZipFile on CRC mismatch during
+    # our streaming pre-check, rejecting the tampered archive cleanly before python-docx opens it.
+    spoofed = raw.replace(struct.pack("<I", 2048), struct.pack("<I", 10))
+    assert spoofed != raw
+    with zipfile.ZipFile(io.BytesIO(spoofed)) as zf:
+        assert zf.infolist()[0].file_size == 10
+    resp = upload(local_client, spoofed, "spoofed.docx")
+    assert resp.status_code == 422
+    assert plain(resp.json()) == {"detail": UNSUPPORTED_FILE}
+
+
+def test_rejects_docx_with_unbounded_compression_method(local_client):
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_LZMA) as zf:
+        zf.writestr("word/document.xml", b"<w:document/>")
+    resp = upload(local_client, buf.getvalue(), "lzma.docx")
+    assert resp.status_code == 422
+    assert plain(resp.json()) == {"detail": UNSUPPORTED_FILE}
+
+
+def test_rejects_multi_file_docx_exceeding_uncompressed_limit(local_client, monkeypatch):
+    from gradpath.profiles import extract as extract_module
+
+    monkeypatch.setattr(extract_module, "MAX_DOCX_UNCOMPRESSED_BYTES", 1024)
+    # Each entry is under 1024 bytes individually, but their sum exceeds it.
+    payload = make_zip({"word/document.xml": b"x" * 700, "word/styles.xml": b"y" * 700})
+    resp = upload(local_client, payload, "multi-big.docx")
+    assert resp.status_code == 422
+    assert plain(resp.json()) == {"detail": DOCX_TOO_LARGE}
+
+
+def test_allows_docx_with_directory_entries_and_rejects_encrypted_entries(local_client):
+    base = make_docx(SAMPLE_LINES)
+    buf = io.BytesIO()
+    with (
+        zipfile.ZipFile(io.BytesIO(base), "r") as src,
+        zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as dst,
+    ):
+        dir_info = zipfile.ZipInfo("word/")
+        dir_info.external_attr = 0x10 << 16  # MS-DOS directory attribute
+        dst.writestr(dir_info, b"")
+        for info in src.infolist():
+            dst.writestr(info, src.read(info.filename))
+    ok = upload(local_client, buf.getvalue(), "with-dir.docx")
+    assert ok.status_code == 200
+
+    # Mark an entry encrypted (bit 0 of general purpose bit flag) in both headers.
+    enc_raw = make_zip({"word/document.xml": b"<w:document/>"})
+    # Flag bytes sit at offset 6 in local header and offset 8 in the central directory.
+    pos_cd = enc_raw.index(b"PK\x01\x02")
+    patched = bytearray(enc_raw)
+    patched[6] |= 0x01
+    patched[pos_cd + 8] |= 0x01
+    enc = upload(local_client, bytes(patched), "encrypted.docx")
+    assert enc.status_code == 422
+    assert plain(enc.json()) == {"detail": UNSUPPORTED_FILE}
+
+
 def test_rejects_too_many_pdf_pages_encrypted_corrupt_and_scanned_pdfs(local_client):
     too_many = make_pdf(["Python developer experience line " * 5] * (MAX_PDF_PAGES + 1))
     r_pages = upload(local_client, too_many, "eleven.pdf")

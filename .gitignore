@@ -27,6 +27,7 @@ logs/
 
 # Private inputs (real resumes, profiles, job descriptions you don't want public)
 private/
+Test Resume/
 
 # OS / editor
 .DS_Store

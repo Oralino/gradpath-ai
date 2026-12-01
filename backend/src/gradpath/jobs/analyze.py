@@ -261,7 +261,7 @@ def analyze_job(
         ):
             item.coverage = "weak_evidence"
         if not item.quote_verified:
-            log.warning("quote not found in posting for %r", r.skill)
+            log.warning("quote not found in posting for requirement %d", i)
         analyzed.append(item)
 
     stats = {

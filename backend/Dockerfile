@@ -39,7 +39,7 @@ RUN uv sync --locked --no-default-groups \
 # is a placeholder: tokenizing is local and never calls Voyage.
 RUN .venv/bin/python -c "import voyageai; from gradpath.config import Settings; voyageai.Client(api_key='placeholder').tokenize(['warm-up'], model=Settings().embed_model)"
 
-# Stage 2 (runtime): Python, the installed environment, our code and the two data files. No uv,
+# Stage 2 (runtime): Python, the installed environment, our code and index_info.json. No uv,
 # no tests, no build tools.
 FROM ${PYTHON_IMAGE}
 ENV PYTHONDONTWRITEBYTECODE=1 \
