@@ -27,7 +27,7 @@ Use LangChain for standard building blocks; write the parts interviewers ask abo
 | A custom `ChatClaudeCode` (`BaseChatModel` subclass) for the Pro plan | Query router (rules + a small validated classification) |
 | `@tool` + LangGraph `ToolNode` for retrieval | Fallback policy |
 | Document loaders, `RecursiveCharacterTextSplitter` | Evaluation metrics (Recall@K, Precision@K, MRR, routing accuracy, citation checks) |
-| `VoyageAIEmbeddings`, `QdrantVectorStore` | Demo-run recording and replay; visitor key handling |
+| `VoyageAIEmbeddings`, `QdrantVectorStore` | Visitor key handling |
 
 `langchain-core` is also a LangGraph dependency.
 
@@ -42,7 +42,6 @@ backend/          uv project (pyproject.toml, uv.lock)
     retrieval/    retrieval service + retrieval tool
     router/       query router and route schema
     workflows/    LangGraph graph, state, nodes
-    demo/         record and replay of runs
     evaluation/   metric code and eval runners
     schemas/      Pydantic models
     tracing.py    LangSmith on/off rules
@@ -55,7 +54,6 @@ frontend/         Next.js 16 App Router + Tailwind 4 (T-011, Milestone 6)
   public/         theme-init.js (applies the saved theme before first paint)
 knowledge_base/   raw/, processed/, source_manifest.csv
 evaluation/       labelled datasets (retrieval questions, routes, workflow cases)
-demo_runs/        recorded runs for demo mode (sample profile only)
 private/          owner's real profile or resume (gitignored)
 ```
 
@@ -93,7 +91,7 @@ All LLM calls go through one factory that returns a LangChain chat model.
 
 | `LLM_PROVIDER` | Model | Used for |
 |---|---|---|
-| `claude_code` | `ChatClaudeCode`: calls Claude through the Claude Agent SDK (bundles the Claude Code CLI), built-in tools and user settings off | Local runs on the owner's Pro plan; recording demo runs |
+| `claude_code` | `ChatClaudeCode`: calls Claude through the Claude Agent SDK (bundles the Claude Code CLI), built-in tools and user settings off | Local runs on the owner's Pro plan |
 | `anthropic_api` | `ChatAnthropic` with a server key or the visitor's key | Live mode |
 | `ollama` | `ChatOllama` (langchain-ollama) at `OLLAMA_BASE_URL` (default `http://localhost:11434`), no key | Local mode on the owner's PC: free runs and evals on a local model (T-029 step 1) |
 | `lmstudio` | `ChatOpenAI` (langchain-openai) at `LMSTUDIO_BASE_URL` (default `http://localhost:1234/v1`), a fixed placeholder key | Local mode, as for `ollama`, through LM Studio's OpenAI-compatible server |
@@ -133,21 +131,29 @@ works (a generation can take minutes; 90 s without a poll stops the run); `DELET
 carries no WebSockets and caps a request at 120 s. Threats and limits: SECURITY.md, "Browser
 relay".
 
-`APP_MODE` (T-018, owner decision 2026-11-20) picks one of three modes; the default is `demo`
-because it is the safe one for a server:
+`APP_MODE` (T-018; demo removed in T-034, 2026-12-01) is `local` or `live`; the default is `live`,
+the safe one for a server. `APP_MODE=demo` fails settings validation. Live with `LLM_PROVIDER` unset
+means `anthropic_api` (`config.Settings._live_provider`); an explicit other provider, a server
+`ANTHROPIC_API_KEY`, or `ANTHROPIC_BASE_URL` / `ANTHROPIC_API_URL` stops startup.
 
 | `APP_MODE` | Where | Model routes | Retrieval (Voyage + Qdrant) | Tracing |
 |---|---|---|---|---|
-| `local` | Owner's machine | On, with the server's credentials | Opened at startup | Allowed (`tracing.decide`) |
-| `demo` | Deployed | Off: 403 from `api/deps.require_model_routes` | Opened only when `VOYAGE_API_KEY` is set, for source search (`POST /api/search`, no model call); a failure to open turns search off instead of stopping startup, so demo still needs no keys | Off |
-| `live` | Deployed | On with the visitor's key from the `X-Anthropic-Key` header (401 without a well-formed one); refuses to start unless `LLM_PROVIDER=anthropic_api` and no server `ANTHROPIC_API_KEY` | Opened at startup (the owner's Voyage key) | Off |
+| `local` | Owner's machine | On, with the server's credentials | Always opened at startup (a failure stops startup) | Allowed (`tracing.decide`) |
+| `live` (default) | Deployed | On with the visitor's key from the `X-Anthropic-Key` header (401 without a well-formed one), after the GitHub sign-in | Opened only when both `VOYAGE_API_KEY` and `QDRANT_URL` are set (`api/main.open_retrieval`); otherwise closed. `SEARCH_ENABLED=false` switches off public search only. Configured but failing stops startup (loud on purpose; Render restarts) | Off |
 
-The recordings in `demo_runs/` (`demo/library.py`) are served in every mode by `GET /api/demo` and
-`GET /api/demo/{id}`. Each JSON file holds the inputs and the exact response, validated against the
-same response models as the live routes; a file that drifts is skipped and `test_demo.py` fails.
-They are made by `demo/record.py` (step 2): a fixed list of examples run through the same functions
-the routes call, on the committed sample posting and fictional profile only, never traced, each
-file scanned for contact details, keys and local paths before it is written.
+**What is set up (T-034):** the GitHub sign-in settings are all-or-nothing
+(`api/main.check_live_settings`): none set starts the server with sign-in off
+(`Settings.signin_enabled` false); any set means all four must be valid or startup stops. Guards
+in `api/deps.py`: `visitor_key` and `relay_access` answer 503 `signin_unavailable` ("Sign-in is not
+set up on this server yet.") when live sign-in is not set up, before the 401 session check;
+`api/live.live_mode` does the same; `api/auth._live_only` answers 404 `auth_off` unless sign-in is
+set up; `deps.get_retrieval` answers 503 `retrieval_unavailable` ("The knowledge base is not set
+up on this server yet.") when retrieval is closed. `MODEL_ROUTES_OFF` stays as the
+deny-by-default 403 (code `model_routes_off`) for any unexpected mode. `/api/health` reports
+`signin_enabled` and `models_enabled` (knowledge base open and (local or sign-in set up)). So
+`docker run` with no settings starts in live mode with everything off; the frontend then shows
+"Live: not set up" (DESIGN.md). Route inventory and guard tests: `tests/test_mode_guard.py`,
+`tests/test_no_settings.py`.
 
 **Visitor keys (T-018 step 5):** in live mode `api/deps.visitor_key` reads `X-Anthropic-Key`
 (a header, because FastAPI echoes rejected body values in 422 responses), checks its shape only,
@@ -168,8 +174,9 @@ GitHub token, refuses accounts younger than `GITHUB_MIN_ACCOUNT_AGE_DAYS` (30) o
 SameSite=Lax, 1 day). Every outcome redirects to `PUBLIC_SITE_URL/?signin=<code>`. No database:
 the signature is the proof. `GET /api/auth/me` tells the live panel who is signed in; `POST
 /api/auth/logout` clears the cookie. `deps.require_session` checks the cookie on every live route
-(401 `signin_required`). Live refuses to start without `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`,
-`SESSION_SECRET` (32+ characters) and an https `PUBLIC_SITE_URL`. Uvicorn's access log hides the
+(401 `signin_required`). When any sign-in setting is given, live needs all of `GITHUB_CLIENT_ID`,
+`GITHUB_CLIENT_SECRET`, `SESSION_SECRET` (32+ characters) and an https `PUBLIC_SITE_URL`, or it
+refuses to start; with none, sign-in is off (see above). Uvicorn's access log hides the
 query string of `/api/auth/` requests (the callback's code and state).
 
 **Rate limits (T-018 step 7, T-026):** `api/ratelimit.py` keeps in-memory sliding windows per
@@ -211,7 +218,7 @@ and Next's `/api` rewrite proxies to the API server-side, so cross-origin reads 
 and not in `ALLOWED_ORIGINS`; requests with no `Origin` (curl, CLIs) pass.
 
 **Live check (T-018 step 9, T-026):** `POST /api/live/check` (`api/live.py`, live mode only;
-demo 403, local 404) needs the GitHub session first (checked before the model limit counts, so an
+local 404) needs the GitHub session first (checked before the model limit counts, so an
 anonymous caller spends nothing), then checks the key's shape and the key itself with one free
 Anthropic call (listing models), and returns `{ok: true}`; it issues nothing (the session token
 of T-018 was removed with the passcode). Every error body is `{detail, code}`; the codes
@@ -226,11 +233,11 @@ site behind it `inert`) until the answer, or shows a stopped state with "Try aga
 the repo's issues. A fast answer shows nothing.
 
 **Frontend modes (T-018 step 9):** `lib/serverInfo.tsx` makes one `/api/health` request per page
-load and shares `mode` (an unknown value reads as demo), `searchEnabled` and `sourcesAsOf` with the
+load and shares `mode` (an unknown value reads as live, fail closed), `searchEnabled`, `signinEnabled`, `modelsEnabled` and `sourcesAsOf` with the
 header, footer and screens. `lib/liveSession.ts` holds the visitor's key in module memory only and
 the signed-in GitHub login (from `/api/auth/me`; the session itself is an HttpOnly cookie the
-frontend never reads). `lib/api.ts` adds the key header to the model routes only (never to health,
-recordings or search), parses `code` and `Retry-After`, and on a 401 tells the live session what to
+frontend never reads). `lib/api.ts` adds the key header to the model routes only (never to health
+or search), parses `code` and `Retry-After`, and on a 401 tells the live session what to
 forget (`signin_required` the sign-in, `key_refused` / `key_required` the key) and why, so the live
 panel reopens with the right message. `SignInNotice` shows the `?signin=` outcome once.
 
@@ -238,7 +245,7 @@ panel reopens with the right message. `SignInNotice` shows the `?signin=` outcom
 the retrieval half of RAG for visitors without a key: one Voyage request, the top passages (at most
 2 per document) as citations with a 600-character excerpt, an `insufficient` flag, and a rules-only
 route preview (`router/rules.rule_kind` + the route table; null with a note when only the model
-could decide). No model call, so it is open in every mode; 503 when the server has no retrieval;
+could decide). No model call, so it is open in every mode; 503 `search_off` ("Source search is off on this server.") when the server has no retrieval;
 its own concurrency cap (`limits.SEARCH`, 2); the query is never logged.
 
 **Sources date (T-018 step 3):** ingest writes `knowledge_base/index_info.json` (committed) after
@@ -250,8 +257,6 @@ footer shows "Sources as of {date}". Manual (owner-saved) sources are counted bu
 dates (their stamp is a file time). Read once at startup: restart the API after a re-ingest.
 
 Deployed site:
-- **Demo mode (default):** replays recorded runs from `demo_runs/`; no model or embedding calls, no
-  keys needed.
 - **Live mode:** the visitor pastes an Anthropic key. It travels over HTTPS with each request, lives
   only in memory for that request, and is never stored, logged, traced or returned. Query embeddings
   use the owner's Voyage key with per-IP and per-user rate limits, and live routes need a GitHub
@@ -268,13 +273,13 @@ Deployed site:
   with the repo root as context (`docker build -f backend/Dockerfile .`). Two stages: uv installs
   the `uv.lock` pins of the runtime set only (`--no-default-groups`: the `local`, `eval` and
   `ingest` dependency groups stay out, T-025) and pre-downloads the Voyage tokenizer; the runtime stage holds Python, the
-  environment, `backend/src`, `demo_runs/` and `knowledge_base/index_info.json`, runs as a non-root
+  environment, `backend/src` and `knowledge_base/index_info.json`, runs as a non-root
   user with `HF_HUB_OFFLINE=1`, and starts one uvicorn worker on `$PORT`. The root `.dockerignore`
   is an allowlist, so `.env`, `private/` and the local index never enter the build. Keys and
   `QDRANT_URL` come from the host's environment at run time. The runtime stage installs Debian's
   security updates at build time (`apt-get upgrade`) and removes the base image's `pip` (never
   used at run time; its bundled libraries carried fixed HIGH findings), T-020 step 5. CI's `docker`
-  job builds the image, checks its contents, starts it in demo mode with no keys, and scans it
+  job builds the image, checks its contents, starts it with no settings (asserts health says `app_mode` live, `models_enabled` and `signin_enabled` false), and scans it
   with Trivy (fails on any fixable HIGH/CRITICAL and on any CRITICAL). Known limit: the offline setting
   covers the Voyage tokenizer only; fastembed's BM25 and reranker models (eval-only today) are
   not in the image and would need the network if the API ever used them.
@@ -287,7 +292,7 @@ for the whole process; the API lifespan and the model-calling CLIs (`rag.ask`, `
 | Rule | Where |
 |---|---|
 | On only if `LANGSMITH_TRACING=true` **and** `LANGSMITH_API_KEY` is set in `.env` | `tracing.decide` |
-| Off unless `APP_MODE=local`: never on the deployed site (demo or live), whatever `.env` says | `tracing.decide` |
+| Off unless `APP_MODE=local`: never on the deployed site (live), whatever `.env` says | `tracing.decide` |
 | Off from import: `gradpath.tracing` sets `enabled=False` when first imported (retrieval and providers import it), so ingest, probe and eval never trace. Only `configure_tracing` turns it on, from our settings; langsmith's own variables (`LANGSMITH_TRACING`, `LANGCHAIN_TRACING_V2`) can't act alone | `tracing.py` |
 | Uploads go only to `LANGSMITH_ENDPOINT` from settings (default LangSmith US); refused if `LANGSMITH_RUNS_ENDPOINTS` (extra destinations) is set | `tracing.decide`, `configure_tracing` |
 | A request (visitor) API key is refused while tracing is on (checked when the model is built) | `providers.factory.get_chat_model` |

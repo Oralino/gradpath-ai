@@ -15,7 +15,7 @@ statuses and permissions are decided in our code; the model only fills validated
 - **API** (`api/`): `/api/chat`, `/api/jobs/analyze`, `/api/assist`, `/api/career/prepare`,
   `/api/career/runs` (start) and `/api/career/runs/{id}` (poll), `/api/profile/from-resume`,
   `/api/profile/extract-text` (T-032: memory-only PDF/DOCX text extraction),
-  `/api/health`, `/api/demo`, `/api/demo/{id}` and `/api/search` (T-018: no model call, the owner's
+  `/api/health` and `/api/search` (T-018: no model call, the owner's
   Voyage key, per-IP limited); `/api/auth/*` (T-026: Sign in with GitHub); live routes behind
   a GitHub sign-in (one signed session cookie); no CORS middleware, an Origin check on POSTs
   (T-018 step 8). Deployed on Render behind Vercel (T-020). Browser relay (T-029 step 2):
@@ -29,8 +29,11 @@ statuses and permissions are decided in our code; the model only fills validated
 - **Ingestion** (`ingestion/`): fetches approved URLs from `knowledge_base/source_manifest.csv`, run
   by the owner only.
 - **Vector store**: local Qdrant in file mode (`backend/data/qdrant/`, no network port).
-- **Modes** (T-018): `APP_MODE` local / demo / live, default demo. Outside local every model route
-  answers 403 (`api/deps.require_model_routes`, deny by default); `/api/demo` serves recorded runs.
+- **Modes** (T-018, T-034): `APP_MODE` local / live, default live (demo mode removed 2026-12-01).
+  Outside local every model route needs sign-in set up on the server (503 `signin_unavailable`),
+  a GitHub session (401) and, for the Anthropic routes, a key (`api/deps.require_model_routes`);
+  any other mode value answers 403 (deny by default). Sign-in settings are all or nothing: none
+  starts with the model routes off, a partial set stops startup (`api/main.check_live_settings`).
 - **Built**: visitor keys (T-018), deploy (T-020), GitHub sign-in (T-026), provider relay (T-029/T-031),
   file uploads (T-032: memory-only PDF/DOCX resume text extraction).
 
@@ -70,13 +73,13 @@ session cookie; the rows below say how each threat applies to it.
 | Mass assignment | ✅ | `extra="forbid"`; the workflow refuses node writes to protected keys (`workflows/graph.py` `_wrap`). | — |
 | Excessive data exposure | ✅ | Fixed error messages (`api/main.py`); exception text never returned; results are typed response models. 422s carry only `loc`/`msg`/`type`: no `input` or `ctx`, unknown field names and non-identifier locations masked (`safe_validation_errors`, T-018 step 6). | — |
 | Resource limits | ✅ | Concurrency caps (`api/limits.py`: chat 2, jobs 1, career 1, search 2, extract 2, else 503); source search embeds without waiting or retrying (`ThrottledEmbeddings.embed_query_now`: a full Voyage window or a 429 answers 429 at once, one Voyage request at most, T-018); revision limit 0–3; recursion backstop. | Workflow time budget done (T-006: 300 s, then a labelled fallback); per-IP rate limits done (T-018 step 7, `api/ratelimit.py`). |
-| Inventory | ✅ | Ten routes, all in `api/main.py` (resume import T-014; run start and poll T-016; `/api/demo` list and get and `/api/search`, T-018). `test_demo.py` fails if a route is added without being listed as open or guarded. | Keep the list in ARCHITECTURE.md current. |
+| Inventory | ✅ | Routes listed in `api/main.py` (resume import T-014; run start and poll T-016; `/api/search`, T-018; relay T-029; text extraction T-032). `test_mode_guard.py` fails if a route is added without being listed as open or guarded. | Keep the list in ARCHITECTURE.md current. |
 
 ## 04 Network and infrastructure
 
 | Threat | Status | Defence / plan |
 |---|---|---|
-| DDoS, abuse of model routes | 🕒 7–8 | Concurrency caps now; per-IP limits and demo mode (no model calls) by default before deploy. Free tiers cap the damage: no payment method anywhere (owner rule), so nothing can bill. |
+| DDoS, abuse of model routes | 🕒 7–8 | Concurrency caps, per-IP and per-user limits, and model routes only behind GitHub sign-in (live is the default; with no sign-in settings they stay off). Free tiers cap the damage: no payment method anywhere (owner rule), so nothing can bill. |
 | MITM | 🕒 8 | HTTPS on Vercel and Render; Anthropic, Voyage and Qdrant Cloud clients use HTTPS. Ingestion: https only (T-007). |
 | Exposed services | ✅ | Local Qdrant is a file, not a server; the API listens on localhost in development. |
 | Supply chain | ✅ | Exact pins in `uv.lock`, `uv sync --locked` in CI, GitHub Actions pinned to commit SHAs. CI scans the API image with Trivy on every push (T-020 step 5): fails on any HIGH or CRITICAL that has a fix, and on any CRITICAL at all; Debian's security fixes are installed at build time and the unused `pip` is removed. `pip-audit` and `npm audit` are manual release checks (both clean on 2026-11-28). | Accepted, no fix published yet (2026-11-28, 13 distinct HIGH in Debian 13 base packages): util-linux mount and nsenter flaws (4), acl, ncurses, sqlite FTS5/session (3), OpenSSL QUIC (2), systemd-homed, perl Archive-Tar. None is reachable by the API (no mounts, logins, QUIC, FTS5 or tar handling); each is picked up by the next build once Debian ships a fix, and CI fails if one stays unfixed after that. Later option: a minimal base image without these packages (Chainguard's free `python:latest` scanned with 0 findings on 2026-11-28, but it is Python 3.15 with no version pinning on the free tier and no shell; see the T-020 ticket). A future accepted CRITICAL goes in `.trivyignore` with a reason and an expiry date. |
@@ -94,7 +97,7 @@ session cookie; the rows below say how each threat applies to it.
 
 Solo project, so the realistic risks are a phished account or a leaked key.
 - Two-factor authentication on GitHub, Anthropic, Voyage and LangSmith **(owner)**.
-- Keys only in `.env`; the release checks scan diffs, logs, `demo_runs/` and commit messages.
+- Keys only in `.env`; the release checks scan diffs, logs and commit messages.
 - Ransomware or a lost PC: everything but `.env` and `private/` is on GitHub; keep your own backup of
   `private/`.
 
@@ -145,13 +148,15 @@ From guide 09, narrowed to this app. Run before each release; the project's rele
 - [ ] Model and retrieved text enters prompts only through the delimiting helpers.
 - [ ] Models have no tools; outputs are validated before use.
 - [ ] Concurrency, size, revision and time limits in place.
-- [ ] Secret scan: diff, logs, `demo_runs/`, commit messages; no `.env` tracked.
+- [ ] Secret scan: diff, logs, commit messages; no `.env` tracked.
 - [x] `uvx pip-audit` and `npm audit` clean (manual, checked 2026-11-28); CI's Trivy gate green.
       Trivy (free image CVE scan, locally or as a CI job) was also recommended to the owner:
       decide it with `pip-audit` and `npm audit` in T-020 step 5.
 - [ ] From Milestone 6: model text rendered as text; links `http(s)` only.
 - [ ] From Milestone 7: auth on model routes, per-IP limits, CORS allow-list, visitor key never
-      logged or traced, demo mode works with no keys.
+      logged or traced, the API starts with no settings (live, features off; T-034), and the
+      deployed `/api/health` reports `signin_enabled` and `models_enabled` true (a blank or
+      misspelled sign-in setting starts the site with sign-in off, silently).
 - [x] From Milestone 8 (checked 2026-11-28): HTTPS only (308 + HSTS), the three basic security
       headers (CSP deferred to T-030), `/docs` unreachable on the deployed site, separate dev and prod
       keys (Voyage: `gradpath-server` on Render; Qdrant: `render-api` on Render, the PC keeps its
@@ -168,7 +173,7 @@ From guide 09, narrowed to this app. Run before each release; the project's rele
       keeps the counts (check on the deployed site); the owner knows `SEARCH_ENABLED=false`.
       One server instance only: the counters are read once per UTC day and written back, so two
       instances (a second Render instance, a long deploy overlap) would overwrite each other's
-      counts. Demo and live refuse a local Qdrant folder (`QDRANT_URL` required). Known limit:
+      counts. Live refuses a local Qdrant folder (`QDRANT_URL` required; without it the knowledge base stays closed, T-034). Known limit:
       live-mode plans spend from the same daily budget (about one embedding per skill), so
       signed-in visitors can use up the day's public searches.
 - [ ] Live deploy (T-018): exactly one uvicorn worker (the run store, run-owner secret and slots
@@ -176,7 +181,7 @@ From guide 09, narrowed to this app. Run before each release; the project's rele
       request headers (`X-Anthropic-Key`); `ANTHROPIC_BASE_URL` / `ANTHROPIC_API_URL` unset (live
       refuses to start otherwise).
 - [x] Live deploy, site only (T-020 step 4, checked 2026-11-28): straight at the Render URL every path but
-      `/api/health` answers 403 `site_only` (`/docs`, `/openapi.json`, `/api/demo` included);
+      `/api/health` answers 403 `site_only` (`/docs` and `/openapi.json` included);
       the site works. Changing the secret: set the new value in Render and Vercel, then
       redeploy Vercel; until both match, the site answers 403 `site_only` (a short outage, never
       an opening).
@@ -201,4 +206,4 @@ From guide 09, narrowed to this app. Run before each release; the project's rele
       per-IP limits, sign-in's included, hit everyone at once; too high: a client-written entry
       is trusted); run uvicorn so it
       does not rewrite the client address from the header itself (`--no-proxy-headers`, or no
-      `FORWARDED_ALLOW_IPS=*`); decide `/docs`, `/redoc`, `/openapi.json` in demo and live.
+      `FORWARDED_ALLOW_IPS=*`); decide `/docs`, `/redoc`, `/openapi.json` in live.

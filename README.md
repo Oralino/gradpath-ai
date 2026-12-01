@@ -16,11 +16,11 @@ are measured with a labelled evaluation set.
 ## Try it
 **[gradpath-ai-phi.vercel.app](https://gradpath-ai-phi.vercel.app)**
 
-- **No account, no key:** replay 8 recorded runs (cited answers, a "not covered" answer, a job
-  analysis, a full plan) made with a sample posting and a fictional profile, and search the
-  knowledge base live (the retrieval half of RAG, no model call).
+- **No account, no key:** edit a profile (kept in your browser) and search the knowledge base
+  live (the retrieval half of RAG, no model call).
 - **Live mode:** Sign in with GitHub (accounts at least 30 days old), then paste your own
-  Anthropic API key to run the real app. The key stays in the page's memory, travels over HTTPS
+  Anthropic API key, or connect a model running on your computer (Ollama or llama.cpp), to run
+  the real app. The key stays in the page's memory, travels over HTTPS
   with each request, and is never stored, logged or traced. A sign-in lasts one day.
 - **First visit after a quiet spell:** the free server sleeps after 15 idle minutes. The site shows
   a "waking up" screen while it starts (usually under a minute) and offers "Try again" if it takes
@@ -35,8 +35,8 @@ are measured with a labelled evaluation set.
 | Profile (`/profile`) | Your profile, kept only in this browser; can be filled from pasted resume text. |
 | Search sources (`/search`) | Find passages in the curated sources that match a question, with no model call. |
 
-Ask, Analyse a job and Plan each offer their recorded examples; in live mode they (and the resume
-import on Profile) run on your key.
+Ask, Analyse a job, Plan and the resume import on Profile need a model: in live mode they run
+on your key or your local model once you have signed in.
 
 ## Stack
 Python 3.13 · FastAPI · LangGraph · LangChain · Claude (Anthropic) · Voyage AI embeddings · Qdrant ·
@@ -46,12 +46,13 @@ LangSmith tracing and evaluation · Next.js + Tailwind CSS · Docker · GitHub A
 | Mode (`APP_MODE`) | Where | Model calls |
 |---|---|---|
 | `local` | Your machine | Claude through Claude Code on your own Claude plan, or the Anthropic API with your key |
-| `demo` (the default) | Any server | None: replays the recorded runs; source search when the server has a Voyage key; needs no keys |
-| `live` | The deployed site | The visitor's own Anthropic key, per request, after Sign in with GitHub |
+| `live` (the default) | The deployed site, any server | The visitor's own Anthropic key, per request, or the visitor's local model through their browser, after Sign in with GitHub |
 
-`APP_MODE` defaults to `demo`, the safe choice for a server: the model routes answer 403 and only
-the recorded examples (`/api/demo`) and source search are served. Set `APP_MODE=local` in `.env`
-to run models on your own machine (`.env.example` already does).
+`APP_MODE` defaults to `live`, the safe choice for a server: it always keeps the sign-in gate and
+never traces. Live mode starts even with nothing set up; whatever is missing stays off and says
+so (no GitHub sign-in settings: the model features are off; no Voyage key or Qdrant server:
+search and the model features are off). `/api/health` reports what is set up. Set
+`APP_MODE=local` in `.env` to run models on your own machine (`.env.example` already does).
 
 ## How it is deployed
 All free tiers, no payment method.
@@ -79,7 +80,7 @@ flowchart LR
 Needs [uv](https://docs.astral.sh/uv/) and Python 3.13.
 
 ```bash
-cp .env.example .env          # then fill in the keys you have (APP_MODE=local); demo mode needs none
+cp .env.example .env          # then fill in the keys you have (keep APP_MODE=local)
 cd backend
 uv sync
 uv run pytest -q              # no keys or network needed
@@ -128,7 +129,7 @@ installed, from the repo root:
 
 ```bash
 docker build -f backend/Dockerfile -t gradpath-api .
-docker run --rm -p 8000:8000 gradpath-api   # demo mode: recorded runs, no keys needed
+docker run --rm -p 8000:8000 gradpath-api   # live mode with nothing set up: starts, features off
 ```
 
 Keys are never built into the image; pass settings at run time (for example `-e APP_MODE=...`).

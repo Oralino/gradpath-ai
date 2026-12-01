@@ -5,6 +5,8 @@ Non-trivial work gets a ticket in `tickets/open/` (moved to `tickets/in-progress
 Milestones follow the spec's order, adjusted to the owner's decisions (`../product/REQUIREMENTS.md`).
 
 ## Current
+- [ ] [T-034](tickets/in-progress/T-034-remove-demo-mode.md): remove demo mode and the recorded
+      examples; live is the default and starts with nothing set up (owner, 2026-12-01).
 - [x] [T-032](tickets/done/T-032-resume-upload-and-extraction.md): PDF/DOCX resume upload,
       multi-line education, and Projects/Experience extraction fix (owner, 2026-11-30).
 - [x] [T-031](tickets/done/T-031-resume-local-providers.md): support local models (Ollama,

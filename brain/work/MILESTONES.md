@@ -331,6 +331,13 @@ change; it only receives a chat model.
 | 4. transformers.js in a Web Worker | ❌ dropped | A throwaway test page (not committed) | Check whether a browser model could answer Ask and Analyse | Llama-3.2 1B and 3B: no reply passed the server's checks; with the JSON schema enforced, replies took 20-40 times longer and still failed |
 | 5. Deployed-site checks, docs, PR | ⏳ | | | |
 
+**T-034 (2026-12-01): demo mode and recorded examples removed.** The owner no longer wanted them on
+the site, so the story of Milestone 7 above stays as it happened but those parts no longer exist:
+`APP_MODE` is `local` or `live` (default `live`), `demo_runs/`, `demo/` and `GET /api/demo*` are
+gone, and a live server with no sign-in or knowledge base set up starts with those features off and
+says so ("Live: not set up"). See ARCHITECTURE.md, "Providers and modes", and WALKTHROUGH.md, "Modes
+after T-034".
+
 ## Milestones 4–8: what's next
 
 | # | Milestone | What it will do | Why it matters |
