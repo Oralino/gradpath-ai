@@ -5,6 +5,7 @@ Non-trivial work gets a ticket in `tickets/open/` (moved to `tickets/in-progress
 Milestones follow the spec's order, adjusted to the owner's decisions (`../product/REQUIREMENTS.md`).
 
 ## Current
+- [ ] [T-041](tickets/in-progress/T-041-corpus-expansion.md): expand the knowledge base from 29 to 50 documents across six areas (21 sources proposed, awaiting approval).
 - [x] [T-040](tickets/done/T-040-injection-regression-tests.md): regression tests for HTML injection (profile, resume import) and DOCX XML entities (owner, 2026-12-01).
 - [x] [T-039](tickets/done/T-039-dev-server-csp.md): no CSP on the local `next dev` server (production keeps enforcing; owner, 2026-12-01).
 - [x] [T-038](tickets/done/T-038-dynamic-profile-rows.md): Projects and Experience follow the resume (no fixed count of 6); profile size cap 12,000 -> 20,000 (owner, 2026-12-01).
