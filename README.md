@@ -9,9 +9,10 @@ single retrieval-and-generation pass, and multi-step requests (analyse this job 
 plan my preparation) through a LangGraph agentic workflow. Both share one retrieval service, and both
 are measured with a labelled evaluation set.
 
-> Status: Milestones 0-7 are done, and Milestone 8 (deploy) is live on free tiers. Next: a
-> provider layer so visitors can also use local models (Ollama, LM Studio, in-browser models).
-> The milestone story is in `brain/work/MILESTONES.md`.
+> Status: Milestones 0-8 are live on free tiers, along with Milestone 9's local-model provider
+> layer (Ollama and llama.cpp via browser relay), nonce-based CSP, and PDF/DOCX resume upload.
+> Demo mode has been removed (`APP_MODE` defaults to `live`). The milestone story is in
+> `brain/work/MILESTONES.md`.
 
 ## Try it
 **[gradpath-ai-phi.vercel.app](https://gradpath-ai-phi.vercel.app)**
@@ -32,7 +33,7 @@ are measured with a labelled evaluation set.
 | Ask (`/`) | Ask a backend preparation question and get an answer with citations, or a clear "not covered". Add a job posting and a profile and the router sends it to the full workflow instead. |
 | Analyse a job (`/job`) | Paste a posting: each requirement with its coverage in the knowledge base, the quote from the posting, a study note and its sources. |
 | Plan (`/plan`) | Posting + profile -> skills gap, roadmap with cited resources, interview questions. Runs in the background (1.5-5 min) with live stage progress; partial results are labelled as partial. |
-| Profile (`/profile`) | Your profile, kept only in this browser; can be filled from pasted resume text. |
+| Profile (`/profile`) | Your profile, kept only in this browser; can be filled from a PDF/DOCX resume or pasted resume text. |
 | Search sources (`/search`) | Find passages in the curated sources that match a question, with no model call. |
 
 Ask, Analyse a job, Plan and the resume import on Profile need a model: in live mode they run
@@ -87,7 +88,7 @@ uv run pytest -q              # no keys or network needed
 uv run pytest --html=reports/tests.html --self-contained-html   # report to open in a browser
 ```
 
-**Local live mode on your Claude plan** (`LLM_PROVIDER=claude_code`): the Claude Agent SDK ships
+**Local mode on your Claude plan** (`LLM_PROVIDER=claude_code`): the Claude Agent SDK ships
 its own Claude Code CLI. Log in once from a normal terminal (not one running inside Claude Code):
 
 ```bash

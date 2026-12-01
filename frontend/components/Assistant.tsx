@@ -165,7 +165,7 @@ export function Assistant() {
   // own model. Called by the form, "Try again" and nothing else. No automatic retry: a retry is
   // always the visitor's click.
   async function submit() {
-    if (loading || isRelayWorking(relay.phase)) return;
+    if (setup.notSetUp || loading || isRelayWorking(relay.phase)) return;
     const errors = validate();
     setFieldErrors(errors);
     setServerFields(null);
@@ -265,13 +265,18 @@ export function Assistant() {
       <ModeNote />
       <ServerGate>
       <form
-        className="space-y-4 rounded-md border border-rule bg-surface p-4 sm:p-6"
+        className="rounded-md border border-rule bg-surface p-4 sm:p-6"
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
           void submit();
         }}
       >
+        <fieldset
+          disabled={setup.notSetUp}
+          aria-describedby={setup.notSetUp ? "mode-note" : undefined}
+          className="min-w-0 space-y-4"
+        >
         <ProviderStrip />
         {summary.length > 0 && (
           <div ref={summaryRef} tabIndex={-1} role="alert" className="rounded-md border-l-4 border-stopped bg-stopped-bg p-4">
@@ -299,7 +304,7 @@ export function Assistant() {
             onChange={(e) => setMessage(e.target.value)}
             aria-invalid={fieldErrors.message ? true : undefined}
             aria-describedby={messageDescribedBy}
-            className={`w-full rounded-md border bg-surface px-3 py-2 text-body ${fieldErrors.message ? "border-stopped" : "border-line"}`}
+            className={`w-full rounded-md border bg-surface px-3 py-2 text-body disabled:bg-sunken disabled:text-ink-muted disabled:cursor-not-allowed ${fieldErrors.message ? "border-stopped" : "border-line"}`}
           />
           {fieldErrors.message && (
             <p id="message-error" className="flex items-center gap-1 text-meta text-stopped">
@@ -342,7 +347,7 @@ export function Assistant() {
                   onChange={(e) => setJob(e.target.value)}
                   aria-invalid={fieldErrors.job ? true : undefined}
                   aria-describedby={fieldErrors.job ? "job-count job-error" : "job-count"}
-                  className={`w-full rounded-md border bg-surface px-3 py-2 text-body ${fieldErrors.job ? "border-stopped" : "border-line"}`}
+                  className={`w-full rounded-md border bg-surface px-3 py-2 text-body disabled:bg-sunken disabled:text-ink-muted disabled:cursor-not-allowed ${fieldErrors.job ? "border-stopped" : "border-line"}`}
                 />
                 <p className="text-meta text-ink-muted">
                   Paste the posting text ({JOB_MIN}-{JOB_MAX.toLocaleString("en-US")} characters). Links are not fetched.
@@ -433,6 +438,7 @@ export function Assistant() {
           </button>
         </div>
         )}
+        </fieldset>
       </form>
       {(setup.liveMode || setup.localMode) && <ProviderPicker mode={setup.liveMode ? "live" : "local"} />}
 

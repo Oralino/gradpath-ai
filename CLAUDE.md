@@ -12,7 +12,7 @@ loaded as context). Only `CLAUDE.md` and `README.md` stay in the root.
 | File | Owns | Maintained by |
 |---|---|---|
 | `CLAUDE.md` | Rules, commands, workflow | main session |
-| `README.md` | Public: what it is, the three modes, setup, run, deploy | main session |
+| `README.md` | Public: what it is, the two modes, setup, run, deploy | main session |
 | `brain/product/REQUIREMENTS.md` | Goal, users, MVP scope, owner decisions, acceptance criteria | main session |
 | `brain/engineering/ARCHITECTURE.md` | Stack, LangChain split, layout, router, workflow, providers, modes, data, deploy, known limits | main session |
 | `brain/engineering/SECURITY.md` | GradPath's threat model: each threat, today's defence, gaps, the release security checklist | main session |
