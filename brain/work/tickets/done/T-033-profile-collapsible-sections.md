@@ -1,7 +1,7 @@
 # T-033: profile row titles and collapsible sections
 - **Type:** bug + change
-- **Status:** in progress
-- **Opened:** 2026-12-01 · **Closed:**
+- **Status:** done
+- **Opened:** 2026-12-01 · **Closed:** 2026-12-01
 - **GitHub Issue:** none
 
 ## Summary
@@ -32,10 +32,11 @@ the border instead of sitting inside the box.
 
 ## Changes
 - Branch: `fix/t-033-profile-sections`
-- PR:
+- PR: [#23](https://github.com/Oralino/gradpath-ai/pull/23)
 - Files touched: `frontend/components/ProfileForm.tsx`, `ProfileForm.test.tsx`,
   `brain/design/DESIGN.md`
 - Commits (hash, message):
+  - `6531bc7` fix: put profile row titles inside their boxes and make profile sections collapsible (T-033)
 
 ## Verification
 - `ProfileForm.test.tsx`: 4 new tests (sections open / rows collapsed with names, Expand / Collapse
