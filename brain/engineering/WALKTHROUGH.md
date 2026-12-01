@@ -669,7 +669,14 @@ fixing. What changed, and the story behind each (good "tell me about a bug" answ
   escaping and no `dangerouslySetInnerHTML`, that covers the XSS row in `SECURITY.md`.
 - **Decision: dark first, theme set by a static script.** `public/theme-init.js` reads the saved
   choice before first paint, so a light-mode visitor sees no dark flash. It is a file rather than an
-  inline script so a strict Content-Security-Policy (Milestone 8) can stay `script-src 'self'`.
+  inline script so the strict Content-Security-Policy (T-030: a per-request nonce with
+  `'strict-dynamic'`) needs no inline-script exception.
+- **Decision: no CSP on the dev server (T-039).** `proxy.ts` skips the CSP when `NODE_ENV` is
+  "development" (`next dev` only). React uses `eval()` in development and the dev overlay adds
+  inline styles, so an enforced policy logged ~70 errors per page and hid real ones. Rejected:
+  deciding by the `Host` header (a request header is a weak basis for a security decision, and a
+  local production build is where the policy gets tested). *"Can a visitor turn it off?"* No:
+  `next build` inlines "production" into the bundle.
   The toggle reads the theme after mount, not during render, to avoid a hydration mismatch.
 - **Gotchas:** `create-next-app` 16.4 wires Tailwind through `@tailwindcss/turbopack`, not PostCSS
   (the Tailwind site still shows PostCSS); Vitest 5 needs `@types/node` 22+; `next/font` can't build

@@ -99,12 +99,17 @@ export function cspHeader(nonce: string): { name: string; value: string } {
 /** Next.js Proxy entry. /api/* gets the secret and visitor address forwarded (no CSP: JSON
  *  replies). Pages get a CSP with a per-request nonce, set on the request too: Next reads the
  *  nonce from the request's CSP header to tag its own scripts, and layout.tsx reads x-csp-nonce
- *  via headers(). The CSP is also set on the response for the browser. */
+ *  via headers(). The CSP is also set on the response for the browser. The local dev server
+ *  (`next dev`, NODE_ENV "development") gets no CSP and no nonce (T-039): React's dev eval and the
+ *  dev overlay's inline styles break the policy, and a dev server serves no visitors. Next sets
+ *  NODE_ENV when the server starts, so no request can turn the CSP off; `next build` inlines
+ *  "production" (only `experimental.allowDevelopmentBuild` or `--debug-prerender` would not). */
 export function proxy(request: NextRequest) {
   if (request.nextUrl.pathname.startsWith("/api/")) {
     const secret = usableSecret(process.env.PROXY_SHARED_SECRET);
     return NextResponse.next({ request: { headers: forwardHeaders(request.headers, secret) } });
   }
+  if (process.env.NODE_ENV === "development") return NextResponse.next();
   const nonce = generateNonce();
   const csp = cspHeader(nonce);
   const headers = new Headers(request.headers);
