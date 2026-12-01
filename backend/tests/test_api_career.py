@@ -230,7 +230,7 @@ def test_cli_out_only_saves_real_profiles_under_private(tmp_path):
 
     real = UserProfile(skills=["Python"])
     sample = UserProfile(profile_id="sample-new-grad-v1", skills=["Python"])
-    assert not out_allowed(REPO_ROOT / "demo_runs" / "x.json", real)
+    assert not out_allowed(REPO_ROOT / "evaluation" / "x.json", real)
     assert not out_allowed(tmp_path / "x.json", real)
     assert out_allowed(REPO_ROOT / "private" / "runs" / "x.json", real)
-    assert out_allowed(REPO_ROOT / "demo_runs" / "x.json", sample)
+    assert out_allowed(REPO_ROOT / "evaluation" / "x.json", sample)

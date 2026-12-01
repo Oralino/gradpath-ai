@@ -63,7 +63,7 @@ def kb_service() -> RetrievalService:
 
 @pytest.fixture(autouse=True)
 def _local_mode(monkeypatch):
-    """API tests run in local mode (model routes on), whatever `.env` or CI sets. Demo and live
+    """API tests run in local mode (model routes on), whatever `.env` or CI sets. Live-mode
     tests patch `gradpath.api.deps.get_settings` again themselves."""
     from gradpath.api import deps
     from gradpath.config import Settings

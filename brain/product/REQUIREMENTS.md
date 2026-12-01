@@ -12,7 +12,7 @@ It gives preparation support only. It never predicts hiring outcomes or promises
 plan leads to a job.
 
 ## Users
-- **MVP:** a single user (the owner, and anyone viewing the deployed demo). No accounts, no login.
+- **MVP:** a single user (the owner, and anyone visiting the deployed site). No accounts, no login.
 - **Later:** multi-user with accounts, once the single-user app works end to end.
 - First role focus: backend software engineering. Other roles later.
 
@@ -39,7 +39,8 @@ Also in the MVP:
   citations.
 - The adaptive router choosing between the two paths, with an explicit, labelled fallback.
 - Retrieval and routing evaluation with measured results.
-- Deployment: a public site with demo mode by default and optional live mode with the visitor's key.
+- Deployment: a public site in live mode: the visitor's own key or local model behind GitHub
+  sign-in (demo mode and its recorded runs were removed, owner decision 2026-12-01, T-034).
 
 ## Later (not MVP)
 Conversational career assistant, comparing several job descriptions, resume-to-role feedback,
@@ -62,8 +63,8 @@ read-only towards the web). Hiring predictions.
 | Backend / UI | FastAPI + Next.js (Tailwind). No Streamlit prototype |
 | Users | Single user, no auth; multi-user later |
 | Deployment | Required for the MVP: Vercel (frontend), Render (backend), Qdrant Cloud free |
-| Online modes | Demo mode (recorded runs, no cost) by default; live mode only with the visitor's own Anthropic key (the owner will not set a paid server key). Owner decision 2026-11-20 (T-018): live mode embeds questions with the owner's Voyage key behind a per-IP limit; demo stays open. Owner decision 2026-11-27 (T-026): live routes need a GitHub sign-in instead of the shared passcode (sharing it was a chore): GitHub accounts 30+ days old, anyone old enough (an optional block list), a sign-in lasts a day, per-user limits on top of per-IP ones. Visitors without a key also get a live source search (retrieval only, no model call, the owner's Voyage key behind a per-IP limit), off when the server has no Voyage key |
-| Cost (owner, 2026-11-17) | **Zero spend, always.** Free tiers only and no payment method on any service (Voyage, LangSmith, Qdrant Cloud, Vercel, Render). Local runs use the existing Pro plan; the deployed demo makes no model calls. When a choice exists, pick the free option and design around free-tier limits |
+| Online modes | Live mode only with the visitor's own Anthropic key or local model (the owner will not set a paid server key). Owner decision 2026-12-01 (T-034): demo mode and the recorded examples are removed; `APP_MODE` defaults to live, which starts with nothing set up and keeps the missing features off. Owner decision 2026-11-20 (T-018): live mode embeds questions with the owner's Voyage key behind a per-IP limit. Owner decision 2026-11-27 (T-026): live routes need a GitHub sign-in instead of the shared passcode (sharing it was a chore): GitHub accounts 30+ days old, anyone old enough (an optional block list), a sign-in lasts a day, per-user limits on top of per-IP ones. Visitors without a key also get a live source search (retrieval only, no model call, the owner's Voyage key behind a per-IP limit), off when the server has no Voyage key |
+| Cost (owner, 2026-11-17) | **Zero spend, always.** Free tiers only and no payment method on any service (Voyage, LangSmith, Qdrant Cloud, Vercel, Render). Local runs use the existing Pro plan; the deployed site makes model calls only on the visitor's own key or local model. When a choice exists, pick the free option and design around free-tier limits |
 | Timeline | No hard date. The spec's four-week plan is a guide |
 | Knowledge base | 30–50 documents gathered by both the owner and Claude; the owner approves sources |
 | Python tooling | uv, Python 3.13 |
@@ -85,8 +86,8 @@ MVP:
 - [x] Revision loops and retries are bounded (T-003, T-006 time budget).
 - [ ] Retrieval (Recall@K, Precision@K, MRR) and routing accuracy are measured and recorded in
       `EVALUATION.md`, including the semantic vs hybrid comparison.
-- [ ] The deployed site works in demo mode with no keys; live mode works with a pasted key that is
-      never stored or logged.
+- [ ] The API starts with no settings (live mode, features off); live mode works with a pasted key
+      that is never stored or logged.
 - [ ] No personal data or secrets in the repo, logs, recordings or traces from visitors.
 
 ## TBD

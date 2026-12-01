@@ -6,7 +6,7 @@ import { ServerInfoProvider, WAKE_GRACE_MS, WAKE_LIMIT_MS } from "@/lib/serverIn
 // The cold-start cover (T-028, DESIGN.md "Server waking up"): driven by the real health check
 // with a fetch the test answers, on fake timers.
 
-const HEALTH = { status: "ok", llm_provider: "fake", app_mode: "demo", search_enabled: true };
+const HEALTH = { status: "ok", llm_provider: "fake", app_mode: "live", search_enabled: true };
 
 let answers: ((ok: boolean) => void)[] = [];
 

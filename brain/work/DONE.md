@@ -2,6 +2,7 @@
 Finished work and releases, newest first; closed tickets are linked here. Open work is in `TASKS.md`.
 
 ## 2026-12-01
+- [T-034 Remove demo mode](tickets/done/T-034-remove-demo-mode.md): demo mode, `demo_runs/` and the recorded examples removed (owner decision); `APP_MODE` is local or live, default live, which starts with nothing set up and keeps missing features off (503 `signin_unavailable` / `retrieval_unavailable`; `/api/health` reports `signin_enabled` and `models_enabled`). New release check: the deployed health shows both true. Merged in [#24](https://github.com/Oralino/gradpath-ai/pull/24).
 - [T-033 Profile row titles and collapsible sections](tickets/done/T-033-profile-collapsible-sections.md): row titles moved from a fieldset legend (drawn on the border) into a `<summary>` inside the box; every profile section and Project/Experience row is collapsible, with Expand all / Collapse all, and errors open the section that holds them. Merged in [#23](https://github.com/Oralino/gradpath-ai/pull/23).
 
 ## 2026-11-30

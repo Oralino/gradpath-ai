@@ -13,8 +13,6 @@ import type {
   Health,
   LiveCheck,
   Me,
-  Recording,
-  RecordingSummary,
   RelayReply,
   RelayRunStatus,
   RelayStart,
@@ -32,7 +30,7 @@ export type ApiErrorKind =
   | "busy"
   | "rate_limited"
   | "auth" // 401: not signed in, or the key missing or refused (see `code`)
-  | "forbidden" // 403: demo mode, or a cross-site request
+  | "forbidden" // 403: a cross-site request
   | "server"
   | "network";
 
@@ -41,7 +39,7 @@ export const MESSAGES: Record<ApiErrorKind, string> = {
   busy: "The server is busy with another request. Try again in a few minutes.",
   rate_limited: "The search service is at its free-tier limit. Try again in a minute.",
   auth: "Live mode needs GitHub sign-in and your Anthropic API key.",
-  forbidden: "This site runs in demo mode: browse the recorded examples instead.",
+  forbidden: "The server refused this request.",
   server: "Something went wrong on the server. Nothing was saved. Try again.",
   network: "Can't reach the GradPath server. Check that the API is running, then try again.",
 };
@@ -158,7 +156,7 @@ async function request<T>(path: string, init: RequestInit): Promise<T> {
   return (await response.json()) as T;
 }
 
-// `auth`: send the live-mode key (model routes only; never to search, demo or health,
+// `auth`: send the live-mode key (model routes only; never to search or health,
 // so the key goes nowhere it isn't needed).
 function post<T>(path: string, payload: unknown, signal?: AbortSignal, auth = false): Promise<T> {
   return request<T>(path, {
@@ -201,10 +199,6 @@ export const api = {
   // 404 means unknown, expired, or (live mode) started with another key.
   getRun: (runId: string, signal?: AbortSignal) =>
     get<RunStatus>(`/api/career/runs/${encodeURIComponent(runId)}`, signal, true),
-  // Recorded runs (T-018): every mode, no credentials.
-  recordings: (signal?: AbortSignal) => get<RecordingSummary[]>("/api/demo", signal),
-  recording: (id: string, signal?: AbortSignal) =>
-    get<Recording>(`/api/demo/${encodeURIComponent(id)}`, signal),
   // Source search (T-018): no model, no credentials.
   search: (query: string, signal?: AbortSignal) =>
     post<SourceSearch>("/api/search", { query }, signal),

@@ -75,9 +75,7 @@ ALLOWED_INFO = {
     "github sign-in: ok",
     "live check passed",
     "validation failed on %s (%d errors)",  # request path (no query) and a count
-    "SEARCH_ENABLED=false: source search is off",
-    "demo mode without VOYAGE_API_KEY: source search is off",
-    "demo recordings loaded: %d",
+    "SEARCH_ENABLED=false: the knowledge base is off",
     "migrating: deleting old real collection %s for the alias",  # ingest CLI, collection name
     "deleting orphan collection %s",  # ingest CLI, collection name
     "resume import: %d skills, %d projects, %d roles, %d notes",  # counts only

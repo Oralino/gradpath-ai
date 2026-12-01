@@ -237,10 +237,11 @@ def test_rejects_too_many_pdf_pages_encrypted_corrupt_and_scanned_pdfs(local_cli
 def test_auth_and_rate_limit_work_without_anthropic_key(monkeypatch, live_client):
     pdf_bytes = make_pdf(["\n".join(SAMPLE_LINES)])
 
-    # Demo mode is blocked (403)
-    demo_s = Settings(_env_file=None, app_mode="demo")
-    monkeypatch.setattr(deps, "get_settings", lambda: demo_s)
-    assert upload(live_client, pdf_bytes).status_code == 403
+    # Live mode without the sign-in settings is refused (503, T-034)
+    unset = Settings(_env_file=None, app_mode="live")
+    monkeypatch.setattr(deps, "get_settings", lambda: unset)
+    reply = upload(live_client, pdf_bytes)
+    assert reply.status_code == 503 and reply.json()["code"] == "signin_unavailable"
 
     # Live mode without GitHub session is refused (401)
     monkeypatch.setattr(deps, "get_settings", lambda: LIVE)

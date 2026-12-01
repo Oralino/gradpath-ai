@@ -193,7 +193,7 @@ describe("JobAnalysisView", () => {
     fireEvent.click(screen.getByRole("button", { name: "Stop waiting" }));
     await waitFor(() => expect(screen.queryByRole("button", { name: "Stop waiting" })).toBeNull());
     expect(screen.queryByText("The request failed")).toBeNull();
-    expect(screen.queryByRole("heading", { level: 2, name: /^(?!Recorded examples).+/ })).toBeNull();
+    expect(screen.queryByRole("heading", { level: 2, name: /.+/ })).toBeNull();
   });
 
   test("the plan button stores the posting and navigates", async () => {

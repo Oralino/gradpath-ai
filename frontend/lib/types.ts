@@ -22,52 +22,11 @@ export interface Health {
   sources_as_of: string | null; // ISO date: the oldest page fetch in the index (T-018)
   sources_newest: string | null; // ISO date
   search_enabled: boolean; // POST /api/search works on this server (T-018)
+  signin_enabled: boolean; // GitHub sign-in is set up on the server (live only, T-034)
+  models_enabled: boolean; // the model routes can work on this server (T-034)
 }
 
-export type AppMode = "local" | "demo" | "live";
-
-// ---------- /api/demo (recorded runs, T-018) ----------
-
-export type RecordingKind = "ask" | "job" | "plan";
-
-export interface RecordingSummary {
-  id: string;
-  kind: RecordingKind;
-  title: string;
-  summary: string;
-  recorded_at: string; // ISO date
-}
-
-interface RecordingBase {
-  id: string;
-  title: string;
-  summary: string;
-  recorded_at: string;
-}
-
-export interface AskRecording extends RecordingBase {
-  kind: "ask";
-  message: string;
-  job_description: string | null;
-  profile: UserProfile | null;
-  response: AssistResponse; // never "started": a recording is always finished
-}
-
-export interface JobRecording extends RecordingBase {
-  kind: "job";
-  job_description: string;
-  analysis: JobAnalysis;
-}
-
-export interface PlanRecording extends RecordingBase {
-  kind: "plan";
-  job_description: string;
-  profile: UserProfile;
-  corrections: string[];
-  result: CareerPrepResult;
-}
-
-export type Recording = AskRecording | JobRecording | PlanRecording;
+export type AppMode = "local" | "live";
 
 // ---------- /api/search (no model, T-018) ----------
 

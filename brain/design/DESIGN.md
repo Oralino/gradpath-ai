@@ -114,7 +114,7 @@ Headings, banners, and announcements adapt dynamically to honest result status:
 Global header includes:
 1. Brand wordmark: `"GradPath"` (`text-label`, non-interactive link to home).
 2. Navigation links: `"Ask"` (`/`), `"Analyse a job"` (`/job`), `"Plan"` (`/plan`), `"Profile"` (`/profile`), `"Search sources"` (`/search`). Current page marked with `aria-current="page"`.
-3. Mode indicator badge: Local mode, Demo mode (clock glyph), or Live mode (key / monitor glyph).
+3. Mode indicator badge: Local mode, Live mode (key / monitor glyph), or `"Live: not set up"` (neutral, info glyph) when the server has no model features.
 4. Theme toggle button: Moon/Sun icon with `"Dark mode"`.
 
 ### Screen 1: Assistant (`/`)
@@ -169,6 +169,7 @@ Live mode requires user authentication via GitHub OAuth (replaces legacy shared 
 +--------------------------------------------------------------------+
 ```
 
+- **Not set up (T-034):** If the server reports no model features (`models_enabled` false: sign-in or knowledge base missing), the mode note reads "This server is not set up for model features yet, so Ask, job analysis, plans and resume import are unavailable. You can still edit your profile and search the sources." Forms stay visible; the setup row, picker and submit row are hidden, and resume import shows a one-line note. A 503 `signin_unavailable` or `retrieval_unavailable` from a model route shows a neutral panel headed `"Not set up on this server"` with the server's text. An unknown `app_mode` is treated as live.
 - **Key Security:** Anthropic API key resides exclusively in React tab state; it is never written to `localStorage`, `sessionStorage`, cookies, URLs, or backend storage.
 
 ### Model Provider Picker Modal (T-029)

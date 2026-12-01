@@ -20,6 +20,7 @@ from gradpath.api import deps, live, ratelimit
 from gradpath.api.deps import KEY_HEADER
 from gradpath.api.main import create_app, error_codes
 from gradpath.api.ratelimit import Limiter
+from gradpath.config import Settings
 
 
 @pytest.fixture
@@ -111,12 +112,18 @@ def test_anthropic_refusals_map_to_fixed_answers(monkeypatch, checked, caplog, e
     assert KEY_A not in caplog.text and LOGIN not in caplog.text
 
 
-@pytest.mark.parametrize(
-    ("mode", "status", "code"), [("demo", 403, "demo_mode"), ("local", 404, "live_off")]
-)
-def test_only_live_mode_has_a_check(monkeypatch, checked, mode, status, code):
-    resp = check(client(monkeypatch, mode=mode))
-    assert (resp.status_code, resp.json()["code"]) == (status, code) and checked == []
+def test_only_live_mode_has_a_check(monkeypatch, checked):
+    resp = check(client(monkeypatch, mode="local"))
+    assert (resp.status_code, resp.json()["code"]) == (404, "live_off") and checked == []
+
+
+def test_live_without_sign_in_set_up_has_no_check(monkeypatch, checked):
+    """T-034: live mode started with no sign-in settings answers 503 before any key check."""
+    unset = Settings(_env_file=None, app_mode="live")
+    use(monkeypatch, unset)
+    monkeypatch.setattr(live, "get_settings", lambda: unset)
+    resp = check(TestClient(create_app(use_lifespan=False)))
+    assert (resp.status_code, resp.json()["code"]) == (503, "signin_unavailable") and checked == []
 
 
 def test_verify_key_makes_one_call_without_retries(monkeypatch):
@@ -166,9 +173,11 @@ def test_every_fixed_error_message_has_a_code():
 
 
 def test_errors_carry_a_code(monkeypatch, checked):
-    demo = client(monkeypatch, mode="demo")
-    assert demo.post("/api/chat", json={"question": "What?"}).json()["code"] == "demo_mode"
-    assert demo.get("/api/nowhere").json() == {"detail": "Not Found", "code": "not_found"}
+    unset = Settings(_env_file=None, app_mode="live")
+    use(monkeypatch, unset)
+    bare = TestClient(create_app(use_lifespan=False))
+    assert bare.post("/api/chat", json={"question": "What?"}).json()["code"] == "signin_unavailable"
+    assert bare.get("/api/nowhere").json() == {"detail": "Not Found", "code": "not_found"}
     local = client(monkeypatch, mode="local")
     local.app.dependency_overrides[deps.get_answer_model] = object
     local.app.dependency_overrides[deps.get_retrieval] = object

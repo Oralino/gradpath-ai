@@ -204,7 +204,7 @@ def test_csp_on_site_only_guard_403(monkeypatch, report_only, expected_header):
     s = Settings(_env_file=None, proxy_shared_secret=SecretStr("test-secret-" + "s" * 32))
     monkeypatch.setattr(main_module, "get_settings", lambda: s)
     c = TestClient(create_app(use_lifespan=False))
-    resp = c.get("/api/demo")
+    resp = c.get("/api/health/other")
     assert resp.status_code == 403
     assert resp.headers.get(expected_header) == main_module.CSP_DIRECTIVES
     unexpected = "content-security-policy" if report_only else "content-security-policy-report-only"

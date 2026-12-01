@@ -304,10 +304,10 @@ def test_the_access_log_hides_the_callback_query():
         )  # fmt: skip
 
     callback = access(f"/api/auth/github/callback?code={CODE}&state=abc")
-    other = access("/api/demo?x=1")
+    other = access("/api/other?x=1")
     assert RedactAuthQuery().filter(callback) and RedactAuthQuery().filter(other)
     assert CODE not in callback.getMessage() and "?[redacted]" in callback.getMessage()
-    assert other.getMessage().endswith('"GET /api/demo?x=1 HTTP/1.1" 303')
+    assert other.getMessage().endswith('"GET /api/other?x=1 HTTP/1.1" 303')
     create_app(use_lifespan=False)
     create_app(use_lifespan=False)  # installed once, however many apps are built
     filters = logging.getLogger("uvicorn.access").filters
@@ -347,7 +347,21 @@ def test_a_cross_site_post_with_the_session_cookie_is_refused(app_client):
     assert chat.status_code == 403 and chat.json()["code"] == "cross_site"
 
 
-@pytest.mark.parametrize("mode", ["demo", "local"])
+@pytest.mark.parametrize(
+    "mode",
+    [
+        {"app_mode": "local"},
+        # T-034: live mode started without the sign-in settings has no sign-in routes either.
+        {
+            "app_mode": "live",
+            "github_client_id": None,
+            "github_client_secret": None,
+            "session_secret": None,
+            "public_site_url": None,
+        },
+    ],
+    ids=["local", "live-without-sign-in"],
+)
 @pytest.mark.parametrize(
     ("method", "path"),
     [
@@ -358,7 +372,7 @@ def test_a_cross_site_post_with_the_session_cookie_is_refused(app_client):
     ],
 )
 def test_sign_in_exists_only_in_live_mode(monkeypatch, mode, method, path):
-    other = SETTINGS.model_copy(update={"app_mode": mode})
+    other = SETTINGS.model_copy(update=mode)
     use(monkeypatch, other)
     monkeypatch.setattr(auth, "get_settings", lambda: other)
     c = TestClient(create_app(use_lifespan=False), follow_redirects=False)

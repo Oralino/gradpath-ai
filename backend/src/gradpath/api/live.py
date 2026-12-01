@@ -40,11 +40,11 @@ def verify_key(key: SecretStr) -> None:
 
 
 def live_mode(settings: Settings) -> None:
-    """Only live mode has a check: demo answers as the model routes do (403), local 404."""
-    if settings.app_mode == "demo":
-        raise HTTPException(status_code=403, detail=deps.MODEL_ROUTES_OFF)
+    """Only live mode has a check (local answers 404), and only once sign-in is set up there
+    (503 `signin_unavailable`, T-034), as on the model routes."""
     if settings.app_mode != "live":
         raise HTTPException(status_code=404, detail=LIVE_OFF)
+    deps.require_signin_set_up(settings)
 
 
 def signed_in(request: Request) -> None:

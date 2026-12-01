@@ -15,10 +15,10 @@ import { openDialog, takeStripFocus, useProviderSession } from "@/lib/providerSe
 import { useLiveSession } from "@/lib/liveSession";
 import { useProviderRoute } from "@/lib/useProviderRoute";
 
-/** The row that replaces the submit row while live mode is not ready: what to do, the examples
- * link, and "Set up live mode" (opens the dialog). After a strip's "Clear key" / "Sign out" it
+/** The row that replaces the submit row while live mode is not ready: what to do and
+ * "Set up live mode" (opens the dialog). After a strip's "Clear key" / "Sign out" it
  * takes focus and says so. */
-export function SetupRow({ examplesHref = "#recorded-examples" }: { examplesHref?: string }) {
+export function SetupRow() {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [announce, setAnnounce] = useState("");
   useEffect(() => {
@@ -33,9 +33,6 @@ export function SetupRow({ examplesHref = "#recorded-examples" }: { examplesHref
       <p className="w-full text-meta text-ink-muted sm:mr-auto sm:w-auto">
         Live mode: sign in with GitHub, then choose Claude or a model on your computer.
       </p>
-      <a href={examplesHref} className={`${textButton} text-small`}>
-        Browse the examples instead
-      </a>
       <button
         ref={buttonRef}
         type="button"

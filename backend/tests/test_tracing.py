@@ -43,7 +43,7 @@ def test_off_by_default_and_without_a_key():
     assert not decide(settings(langsmith_tracing=True, langsmith_api_key=" ")).enabled
 
 
-@pytest.mark.parametrize("mode", ["live", "demo"])
+@pytest.mark.parametrize("mode", ["live"])
 def test_the_deployed_modes_never_trace(mode):
     status = decide(settings(langsmith_tracing=True, langsmith_api_key=FAKE_LS_KEY, app_mode=mode))
     assert not status.enabled
@@ -292,10 +292,10 @@ def test_resume_import_through_claude_code_is_never_traced(fails):
 
 
 def test_tracing_asked_for_outside_local_mode_warns(caplog):
-    """An old `.env` with APP_MODE=demo turns tracing off; the log says how to fix it (T-018)."""
+    """Tracing asked for in live mode stays off; the log says how to trace locally (T-018)."""
     with caplog.at_level("WARNING", logger="gradpath.tracing"):
         configure_tracing(
-            settings(langsmith_tracing=True, langsmith_api_key=FAKE_LS_KEY, app_mode="demo")
+            settings(langsmith_tracing=True, langsmith_api_key=FAKE_LS_KEY, app_mode="live")
         )
     assert not is_tracing()
     assert "set APP_MODE=local" in caplog.text

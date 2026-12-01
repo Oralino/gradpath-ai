@@ -154,12 +154,12 @@ routing quality are measured, not assumed.
 - **Rejected:** no LangChain (misses the experience); LangChain chains and retrievers end to end (hides
   the logic being showcased).
 
-## Demo mode and live mode
-- **Decision:** the deployed site replays recorded runs by default; live mode takes the visitor's
-  Anthropic key per request and never stores it.
+## Local mode and live mode
+- **Decision:** the deployed site runs live mode: the visitor signs in with GitHub and brings an
+  Anthropic key (or a model on their own computer) per request, and the key is never stored. The
+  earlier recorded-runs demo mode was removed in T-034 (see "Modes after T-034").
 - **Why:** no API cost for a portfolio site, and anyone with a key can still see it run for real.
-- **Q: "Is the demo faked?"** The recordings are real runs, made locally with a sample profile; live
-  mode runs the same code.
+- **Q: "Can I try it without a key?"** Source search (`/search`) needs no model or key.
 
 ## Ingestion pipeline (`ingestion/`)
 - **Flow:** `manifest.py` (approved rows only; `link_only` never fetched) -> `fetch.py` (download,
@@ -882,62 +882,43 @@ fixing. What changed, and the story behind each (good "tell me about a bug" answ
   loop may or may not run, so a percentage would be invented. A stage list and a timer show what is
   really known.
 
-## App modes and demo mode (`config.py`, `api/deps.py`, `demo/`, `api/demo.py`, T-018 step 1)
-- **What it is:** `APP_MODE` says where the server runs. `local` is the owner's machine (models on
-  the server's credentials, tracing allowed). `demo` is the deployed default: recorded runs only.
-  `live` is deployed with a visitor's own key (wired in step 4). Recorded runs from `demo_runs/`
-  are served in every mode by `GET /api/demo` (a list) and `GET /api/demo/{id}` (one run).
-- **Decision: deny by default.** One router-level dependency, `require_model_routes`, sits on every
-  router that calls a model or Voyage, and lets only `local` through. FastAPI solves it before the
-  route's other dependencies and before body validation, so a refused request builds no model,
-  opens no retrieval and echoes nothing back. The default mode is `demo`, so a server with a
-  missing setting is safe rather than spending the owner's quota.
-  - Rejected: hiding the screens in the frontend only. Guide 02: the frontend is untrusted.
-  - Rejected: two modes (demo/live), where today's local behaviour ran under the name "demo".
-- **Decision: separate demo endpoints, not replay on the same routes.** Matching a request body to
-  a recording is brittle and keeps the model routes reachable. Separate read-only endpoints keep
-  the model routes simply off; the frontend shows a picker (step 8).
-- **Decision: demo never opens Voyage or Qdrant.** The lifespan skips the retrieval service in demo
-  mode, which is why the API starts with no keys at all (a release check).
-- **Gotchas:**
-  - Each recording is validated against the live response models (`AssistResponse`,
-    `JobAnalysis`, `CareerPrepResult`). If the API changes, a stale recording is skipped at startup
-    and `test_every_committed_recording_is_valid` fails, so drift is caught in CI.
-  - A bad file is logged by name and error count only: validation messages can quote content.
-  - Ids are looked up in a dict; a client id is never turned into a file path.
-  - API tests run in local mode through an autouse fixture in `conftest.py`; the demo tests switch
-    it back. FastAPI 0.163 nests included routers, so the guard test checks the OpenAPI route list
-    instead of walking router internals.
+## Modes after T-034 (`config.py`, `api/main.py`, `api/deps.py`, T-018 step 1, T-034)
+- **What it is:** `APP_MODE` says where the server runs: `local` (the owner's machine, the server's
+  credentials, tracing allowed) or `live` (deployed, the visitor's key, after a GitHub sign-in). The
+  default is `live`. The recorded-runs demo mode, `demo_runs/`, the recording tool and `GET /api/demo*`
+  were removed on 2026-12-01 because the owner no longer wanted them on the site. Details: ARCHITECTURE.md,
+  "Providers and modes".
+- **Decision: deny by default, and fail closed.** Every router that calls a model or Voyage carries a
+  guard dependency that FastAPI solves before body validation, so a refused request builds no model,
+  opens no retrieval and echoes nothing back. In live mode the guards answer a fixed 503
+  (`signin_unavailable`, `retrieval_unavailable`) when the server is missing its sign-in or knowledge
+  base, and an unexpected mode still gets the 403 `model_routes_off`. The frontend reads
+  `signin_enabled` and `models_enabled` from `/api/health` and shows "Live: not set up".
+  - Rejected: keeping demo for servers without a key (owner chose full removal).
+  - Rejected: refusing to start without `APP_MODE` (the owner preferred a working default).
+  - Rejected: defaulting to local. A forgotten setting on a server would drop the sign-in gate and
+    allow tracing; live is the safe default.
+  - Rejected: swallowing a failing configured knowledge base. It would hide outages; configured but
+    failing stops startup on purpose, and Render restarts.
+  - Rejected: hiding screens in the frontend only (guide 02: the frontend is untrusted).
+- **Decision: all-or-nothing sign-in settings.** None set means sign-in is off and the server still
+  starts; any set means all four must be valid or startup stops, so a half-configured server never
+  runs.
+- **Gotchas:** live opens retrieval only when `SEARCH_ENABLED` is true and both `VOYAGE_API_KEY` and
+  `QDRANT_URL` are set. API tests run in local mode through an autouse fixture in `conftest.py`.
+  FastAPI 0.163 nests included routers, so the guard test (`tests/test_mode_guard.py`) checks the
+  OpenAPI route list instead of walking router internals.
 - **Likely questions:**
-  - *"How do you know no route was forgotten?"* `test_every_route_is_either_open_or_in_the_guard_test`
-    lists every route from the OpenAPI schema; a new route fails until it is listed as open or
-    guarded, and each guarded one is proven to answer 403 in demo and live.
-  - *"Why 403 and not 404?"* The route exists; the server refuses it in this mode, and the message
-    points to the recorded examples.
-
-## Recording the demo runs (`demo/record.py`, T-018 step 2)
-- **What it is:** the command that makes `demo_runs/`. It runs a fixed list of examples through
-  the functions the API routes call (`decide` + `respond` for Ask, `analyze_job`, the workflow) and
-  saves each result as a recording.
-- **Decision: no file arguments.** Inputs are always the committed sample posting and fictional
-  profile, so a real profile can't end up in a public file. Rejected: `--job` / `--profile` flags
-  like the other CLIs.
-- **Decision: refuse rather than fix.** Before writing, each file is scanned for emails, phone
-  numbers, keys and this machine's paths; a match refuses the file and names only the kind. The
-  router's choice is also checked against the example's label (`expect`), because routing is a model
-  call and a mislabelled example would mislead visitors.
-- **Decision: one workflow run, two recordings.** The Ask example where the router picks the
-  workflow and the Plan example share one run. A forced re-record of that Ask rebuilds the Plan too,
-  or warns if the Plan wasn't in the run.
-- **Gotchas:** existing files are kept unless `--force` (plan quota and Voyage tokens). Nothing is
-  traced: `gradpath.tracing` turns tracing off at import, the recorder never turns it on, and it exits
-  if it ever finds it on. Run it with the API stopped (local Qdrant lock).
-- **Likely questions:**
-  - *"Isn't a recording just a fake?"* It is the real output of the real code on sample inputs,
-    validated against the same response models as the live routes; a test fails if the API changes
-    and the recordings go stale.
-  - *"Why keep a plan with open issues?"* The app's point is honesty: the demo shows the critic's
-    blocking issue the same way a live run would.
+  - *"What happens if the server starts with no settings?"* It starts in live mode with everything
+    off: no sign-in, no knowledge base. `/api/health` says `signin_enabled` and `models_enabled`
+    false, model routes answer 503 `signin_unavailable`, the auth routes 404 `auth_off`, and the site
+    shows "Live: not set up" (profile editing still works; search needs the knowledge base). CI's
+    container step checks this (`tests/test_no_settings.py`).
+  - *"How do you know no route was forgotten?"* `tests/test_mode_guard.py` lists every route from
+    the OpenAPI schema; a new route fails until it is listed as open or guarded, and each guarded
+    one is proven to refuse.
+  - *"Why 503 and not 403?"* The route is fine; this server is not set up for it yet, and the
+    message says so.
 
 ## Sources date (`ingestion/index_info.py`, `components/SourcesDate.tsx`, T-018 step 3)
 - **What it is:** the footer's "Sources as of 19 Nov 2026". Ingest writes a small committed file,
@@ -946,8 +927,8 @@ fixing. What changed, and the story behind each (good "tell me about a bug" answ
 - **Decision: the oldest fetch date, not the newest.** "As of" claims the information is current
   to that day. One page fetched on the 18th is only current to the 18th, so the newest date would
   overstate it. The newest is returned too, for anyone who wants the range.
-- **Decision: a committed file, not a Qdrant query.** Demo mode never opens Qdrant, so a query
-  would leave the date empty exactly on the public site. The file is written only after a successful
+- **Decision: a committed file, not a Qdrant query.** A server without a knowledge base never opens
+  Qdrant, so a query would leave the date empty on the public site. The file is written only after a successful
   rebuild, so it always describes what is really indexed.
   - Rejected: a date typed by hand in the frontend (drifts the first time the corpus changes).
 - **Decision: manual sources don't date the index.** A source the owner saves by hand gets its
@@ -970,10 +951,10 @@ fixing. What changed, and the story behind each (good "tell me about a bug" answ
   answer; only the retrieval half is free (one Voyage request). Owner decision 2026-11-20.
 - **Decision: no model anywhere on this route.** Passages are shown as found, never summarised;
   the route preview uses only the deterministic rules, and says "a model would decide" when they
-  can't. So the route can stay open in demo mode without spending anyone's quota.
-- **Decision: demo opens retrieval only with a Voyage key, and failing is not fatal.** No key or a
-  Qdrant/Voyage failure turns search off (503 with a fixed message); the recordings still work. In
-  local and live mode a failure still stops startup, because their main features need retrieval.
+  can't. So the route can stay open without spending anyone's quota.
+- **Decision: live opens retrieval only when it is configured, and a configured failure is fatal.**
+  Without `SEARCH_ENABLED`, a Voyage key and `QDRANT_URL` the knowledge base stays closed and search
+  answers 503 (T-034; before that, demo mode turned search off on a failure). Local always opens it.
 - **Gotchas:** at most two passages per document, so one long page doesn't fill all five places.
   Excerpts are retrieved web text: untrusted, plain text only in the browser; line breaks are kept
   so code stays readable. The query is never logged, and Voyage errors are logged by type only.
@@ -1181,13 +1162,13 @@ fixing. What changed, and the story behind each (good "tell me about a bug" answ
   panel's copy makes. The GitHub session is an HttpOnly cookie the frontend never reads; the
   signed-in login comes from `/api/auth/me` (T-026; the T-018 token in sessionStorage is gone).
 - **Decision: credentials on model routes only.** `post`/`get` add the headers only when the call
-  asks for them (`auth = true`); health, recordings and search never carry the key, so it goes
+  asks for them (`auth = true`); health and search never carry the key, so it goes
   nowhere it isn't needed. Tests check every route both ways.
 - **Decision: the api client reacts to 401s itself.** One place maps `signin_required` to "show
   the sign-in button again" and `key_refused` / `key_required` to "drop the key", and remembers the server's fixed
   text, so every screen's panel reopens with the right message without each screen parsing errors.
 - **Decision: one health request, shared.** A React context in the layout; an unknown `app_mode`
-  reads as demo (fail closed): no screen offers a model call the server won't make.
+  reads as live (fail closed: live always needs sign-in): no screen offers a model call the server won't make.
 - **Gotcha:** `useSyncExternalStore` needs the same snapshot object while nothing changed, or React
   re-renders forever; the snapshot is rebuilt only when a value changes.
 - **Likely question:** *"Can a script on the page read the key?"* Yes, any script running in the
@@ -1224,20 +1205,11 @@ fixing. What changed, and the story behind each (good "tell me about a bug" answ
 - **Gotcha:** the tests drive it on fake timers including animation frames: the cover mounts on a
   frame scheduled after React commits, so each clock jump is followed by a short extra step.
 
-## Demo and live screens (`components/LivePanel.tsx`, `RecordedExamples.tsx`, `SourceSearch.tsx`, `ModeBadge.tsx`, T-018 step 9)
+## Live screens (`components/LivePanel.tsx`, `SourceSearch.tsx`, `ModeBadge.tsx`, T-018 step 9, T-034)
 - **What it is:** what each mode looks like to a visitor. The header badge says which mode the
-  server is in; each model screen has one mode-note line; demo replaces the forms with recorded
-  runs; live adds an inline panel where the visitor signs in with GitHub and brings their own key
+  server is in; each model screen has one mode-note line; live adds an inline panel where the visitor signs in with GitHub and brings their own key
   (T-026; a passcode until then); `/search`
   works in every mode with no model.
-- **Decision: recordings use the screens' own result components** (owner decision 8). A visitor on
-  "Analyse a job" sees a real job analysis, rendered by the same code as a live one. The only
-  difference is the strip "Recorded example, run on ... Not generated now.", which the result
-  heading points to (`aria-describedby`), so it is read out and can never be hidden. Rejected: one
-  `/examples` page (it would duplicate the renderers' context).
-- **Decision: one result slot per screen.** It holds either a live result or a recording; starting
-  a live request clears the recording, picking a recording replaces the result, and the picker is
-  disabled while a live run is going, so a run is never hidden behind an example.
 - **Decision: the panel is inline, not a dialog** (owner decision 10). The key's copy sits next to
   the form that uses it, and there is no focus trap to get wrong. It is a `role="group"`, not a
   `<form>`, so there is no submit event and fewer password-manager prompts.
@@ -1250,8 +1222,10 @@ fixing. What changed, and the story behind each (good "tell me about a bug" answ
 - **Likely questions:**
   - *"How do you test that the key is never stored?"* The panel tests fill the key, succeed, then
     assert it is in neither storage nor the page's HTML.
-  - *"Why does demo still call the API?"* For the recordings and the search: no model runs, and
-    demo starts with no keys at all (a release check).
+  - *"What if the server has no sign-in or knowledge base?"* `/api/health` says `models_enabled`
+    false; the badge reads "Live: not set up", the forms stay but the setup controls hide, and a 503
+    `signin_unavailable` or `retrieval_unavailable` shows a neutral "Not set up on this server" panel
+    (T-034).
 
 ## Answer eval and grounding check (`evaluation/answer_eval.py`, `evaluation/grounding.py`, T-018 step 10)
 - **What it is:** the measurement of the written answers, the part visitors read. Retrieval,
@@ -1309,8 +1283,8 @@ fixing. What changed, and the story behind each (good "tell me about a bug" answ
   first, then `backend/src`. Docker caches each step, so a code-only change reuses the slow
   dependency layer and rebuilds in seconds.
 - **Decision: the build context is the repo root, behind an allowlist.** The API reads
-  `demo_runs/` and `knowledge_base/index_info.json`, which live outside `backend/`. The root
-  `.dockerignore` starts with `*` (send nothing) and names the five paths the image needs, so
+  `knowledge_base/index_info.json`, which lives outside `backend/`. The root
+  `.dockerignore` starts with `*` (send nothing) and names the four paths the image needs, so
   `.env`, `private/` and the local index can't leak into the image, even if someone adds a new
   secret file later. Rejected: a blocklist (`.env`, `private/`...), which fails open when a new file
   appears.
@@ -1418,8 +1392,8 @@ fixing. What changed, and the story behind each (good "tell me about a bug" answ
 - **Likely questions:**
   - *"Why not a CAPTCHA?"* A third-party script on every page, and the budget caps the damage
     anyway. Owner decision in T-020.
-  - *"What happens when the budget runs out?"* Search answers 503 with a fixed message; the
-    recorded examples keep working. `SEARCH_ENABLED=false` does the same on purpose.
+  - *"What happens when the budget runs out?"* Search answers 503 with a fixed message.
+    `SEARCH_ENABLED=false` does the same on purpose.
   - *"Is the hash of a question private?"* Mostly: common questions could be confirmed by hashing
     a guess, but nothing links an entry to a visitor, and no text is stored.
 

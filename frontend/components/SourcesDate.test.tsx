@@ -9,8 +9,10 @@ afterEach(() => {
 
 const READY: ServerInfo = {
   status: "ready",
-  mode: "demo",
+  mode: "live",
   searchEnabled: true,
+  signinEnabled: true,
+  modelsEnabled: true,
   sourcesAsOf: "2026-11-18",
 };
 

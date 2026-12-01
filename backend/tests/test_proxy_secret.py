@@ -159,9 +159,13 @@ def test_the_page_reports_a_wrong_secret(page):
 
 
 def test_a_weak_proxy_secret_is_refused_in_every_mode(monkeypatch):
-    from gradpath.api.main import check_live_settings
+    from gradpath.api.main import REDIRECT_VARS, check_live_settings
 
-    for mode in ("local", "demo"):
+    # A shell inside a Claude Code session can export the redirect variables, and CI sets
+    # LLM_PROVIDER; live mode refuses both, so the "strong secret starts" check needs neither.
+    for name in (*REDIRECT_VARS, "LLM_PROVIDER"):
+        monkeypatch.delenv(name, raising=False)
+    for mode in ("local", "live"):
         weak = Settings(_env_file=None, app_mode=mode, proxy_shared_secret=SecretStr("abc"))
         with pytest.raises(RuntimeError, match="PROXY_SHARED_SECRET") as err:
             check_live_settings(weak)
@@ -198,7 +202,7 @@ def guarded(monkeypatch):
 @pytest.mark.parametrize(
     ("method", "path"),
     [
-        ("GET", "/api/demo"),
+        ("GET", "/api/search"),
         ("GET", "/api/auth/me"),
         ("GET", "/api/debug/forwarded"),
         ("GET", "/docs"),
@@ -219,10 +223,10 @@ def test_a_direct_call_is_refused_before_anything_runs(guarded, method, path):
 
 def test_forged_or_guessed_secrets_are_refused(guarded):
     for secret in ("", "guess-" + "x" * 40, SECRET[:-1], SECRET + "x"):
-        reply = guarded.get("/api/demo", headers={PROXY_SECRET_HEADER: secret})
+        reply = guarded.get("/api/search", headers={PROXY_SECRET_HEADER: secret})
         assert reply.status_code == 403
     both = [(PROXY_SECRET_HEADER, SECRET), (PROXY_SECRET_HEADER, "other")]
-    assert guarded.get("/api/demo", headers=both).status_code == 403
+    assert guarded.get("/api/search", headers=both).status_code == 403
 
 
 def test_the_health_check_stays_open(guarded):
@@ -231,7 +235,7 @@ def test_the_health_check_stays_open(guarded):
 
 @pytest.mark.parametrize(
     ("method", "path"),
-    [("HEAD", "/api/demo"), ("HEAD", "/api/health"), ("OPTIONS", "/api/chat"),
+    [("HEAD", "/api/search"), ("HEAD", "/api/health"), ("OPTIONS", "/api/chat"),
      ("GET", "//api/health"), ("GET", "/api//health"), ("GET", "/API/health")],
 )  # fmt: skip
 def test_method_and_path_tricks_are_refused(guarded, method, path):
@@ -243,11 +247,11 @@ def test_a_wrong_secret_is_logged_once_and_never_echoed(guarded, monkeypatch, ca
 
     monkeypatch.setattr(SiteOnly, "warned_mismatch", False)
     caplog.set_level(logging.WARNING)
-    guarded.get("/api/demo")  # no secret header at all: a plain direct call, not logged
+    guarded.get("/api/search")  # no secret header at all: a plain direct call, not logged
     assert "wrong site secret" not in caplog.text
     guess = "guess-" + "x" * 40
     for _ in range(3):
-        reply = guarded.get("/api/demo", headers={PROXY_SECRET_HEADER: guess})
+        reply = guarded.get("/api/search", headers={PROXY_SECRET_HEADER: guess})
         assert guess not in reply.text and SECRET not in reply.text
     assert caplog.text.count("wrong site secret") == 1
     assert guess not in caplog.text and SECRET not in caplog.text
@@ -291,7 +295,7 @@ def test_every_reply_carries_the_browser_protections(path):
 
 
 def test_the_guards_own_refusals_carry_them_too(guarded):
-    reply = guarded.get("/api/demo")  # SiteOnly's 403, sent before the app runs
+    reply = guarded.get("/api/search")  # SiteOnly's 403, sent before the app runs
     assert reply.status_code == 403
     assert reply.headers["x-frame-options"] == "DENY"
     assert reply.headers["x-content-type-options"] == "nosniff"

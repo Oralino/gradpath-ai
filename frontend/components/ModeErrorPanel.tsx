@@ -1,35 +1,35 @@
 "use client";
 
-// Result-slot panels for the two mode-rule errors a model route can return (DESIGN.md, States
+// Result-slot panels for the mode-rule errors a model route can return (DESIGN.md, States
 // (new elements)): 429 from the visitor's Anthropic limit or our per-IP limits (info panel with
-// the Retry-After wait; the key stays set) and 403 demo_mode (neutral panel, link to the
-// recordings). Used by Assistant, JobAnalysisView and PlanView; they check isModeError() first.
+// the Retry-After wait; the key stays set) and 503 signin_unavailable / retrieval_unavailable (the
+// server isn't set up: neutral panel with the server's fixed text, T-034). Used by Assistant,
+// JobAnalysisView and PlanView; they check isModeError() first.
 // A 401 never shows here: the live panel reopens and says it.
 
 import type { Ref } from "react";
 import { RetryAfter } from "@/components/RetryAfter";
 import { StatusPanel } from "@/components/StatusPanel";
-import { textButton } from "@/components/buttonStyles";
 import type { ApiError } from "@/lib/api";
 import { useCountdown } from "@/lib/useCountdown";
 
 export function isModeError(error: ApiError): boolean {
   return (
     (error.kind === "rate_limited" && (error.code === "rate_limited" || error.code === "key_rate_limited")) ||
-    (error.kind === "forbidden" && error.code === "demo_mode")
+    isNotSetUp(error)
   );
 }
 
+// 503 with a "not set up" code: the server lacks sign-in settings or the knowledge base.
+function isNotSetUp(error: ApiError): boolean {
+  return error.code === "signin_unavailable" || error.code === "retrieval_unavailable";
+}
+
 export function ModeErrorPanel({ error, headingRef }: { error: ApiError; headingRef?: Ref<HTMLHeadingElement> }) {
-  if (error.kind === "forbidden") {
+  if (isNotSetUp(error)) {
     return (
-      <StatusPanel tone="neutral" heading="This site is in demo mode" headingRef={headingRef}>
+      <StatusPanel tone="neutral" heading="Not set up on this server" headingRef={headingRef}>
         <p>{error.message}</p>
-        <p>
-          <a href="#recorded-examples" className={textButton}>
-            Go to the recorded examples
-          </a>
-        </p>
       </StatusPanel>
     );
   }

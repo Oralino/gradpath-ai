@@ -5,7 +5,6 @@
 !backend/pyproject.toml
 !backend/uv.lock
 !backend/src/
-!demo_runs/*.json
 !knowledge_base/index_info.json
 
 # Even inside allowed folders: no bytecode caches.

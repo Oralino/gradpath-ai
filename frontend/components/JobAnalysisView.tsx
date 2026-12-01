@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { CharCount } from "@/components/CharCount";
@@ -10,7 +9,6 @@ import { ProviderPicker } from "@/components/ProviderPicker";
 import { RelayProblem, RelayProgress, isRelayProblem, isRelayWorking } from "@/components/RelayRunView";
 import { ModeErrorPanel, isModeError } from "@/components/ModeErrorPanel";
 import { ModeNote } from "@/components/ModeNote";
-import { RecordedExamples, RecordingInputs, RecordingSlotState, RecordingStrip, STRIP_ID } from "@/components/RecordedExamples";
 import { ServerGate } from "@/components/ServerGate";
 import { primaryButton, secondaryButton } from "@/components/buttonStyles";
 import {
@@ -31,8 +29,6 @@ import { openDialog } from "@/lib/providerSession";
 import { useProviderRoute } from "@/lib/useProviderRoute";
 import { useRelayRun } from "@/lib/useRelayRun";
 import { SAMPLE_POSTING } from "@/lib/samplePosting";
-import { useServerInfo } from "@/lib/serverInfo";
-import { useRecordings } from "@/lib/useRecordings";
 import type { AnalyzedRequirement, Citation, Coverage, JobAnalysis } from "@/lib/types";
 
 const JOB_MIN = 50;
@@ -78,13 +74,8 @@ function summaryLine(stats: Record<string, number>): string {
 // (useRelayRun) instead of /api/jobs/analyze.
 export function JobAnalysisView() {
   const router = useRouter();
-  const info = useServerInfo();
   const setup = useProviderRoute();
   const relay = useRelayRun();
-  const ready = info.status === "ready";
-  const demo = ready && info.mode === "demo";
-  const slot = useRecordings("job", { enabled: ready, autoShow: demo });
-  const recording = slot.one.status === "ready" ? slot.one.recording : null;
   const [posting, setPosting] = useState("");
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -110,11 +101,6 @@ export function JobAnalysisView() {
   useEffect(() => {
     if (analysis || error || relayAnalysis) headingRef.current?.focus();
   }, [analysis, error, relayAnalysis]);
-
-  // A recording the visitor picked gets the focus, like a live result.
-  useEffect(() => {
-    if (recording && slot.userPicked) headingRef.current?.focus();
-  }, [recording, slot.userPicked]);
 
   // Keep focus on a real control (Stop waiting) when the submit button disables.
   useEffect(() => {
@@ -151,7 +137,6 @@ export function JobAnalysisView() {
       textareaRef.current?.focus();
       return;
     }
-    slot.clear();
     setAnalysis(null);
     setError(null);
     if (setup.route === "relay") {
@@ -206,13 +191,10 @@ export function JobAnalysisView() {
     router.push("/plan");
   }
 
-  const recordingLive = recording && slot.userPicked ? `Recorded example: ${analysisHeading(recording.analysis)}` : "";
-
   return (
     <div className="space-y-6">
-      <ModeNote screen="job" />
+      <ModeNote />
       <ServerGate>
-      {!demo && (
       <form
         className="space-y-4 rounded-md border border-rule bg-surface p-4 sm:p-6"
         noValidate
@@ -247,7 +229,7 @@ export function JobAnalysisView() {
           )}
           <CharCount id="posting-count" value={charCount(posting)} max={JOB_MAX} />
         </div>
-        {setup.needsSetup ? (
+        {setup.notSetUp ? null : setup.needsSetup ? (
           <SetupRow />
         ) : (
         <div className="flex flex-wrap items-center justify-end gap-3">
@@ -280,31 +262,15 @@ export function JobAnalysisView() {
         </div>
         )}
       </form>
-      )}
       {(setup.liveMode || setup.localMode) && <ProviderPicker mode={setup.liveMode ? "live" : "local"} />}
 
       <div role="status" className="sr-only">
-        {recordingLive || (relay.phase !== "idle" ? relay.announcement : live)}
+        {relay.phase !== "idle" ? relay.announcement : live}
       </div>
 
-      <RecordingSlotState slot={slot} />
+      {error && isModeError(error) && <ModeErrorPanel error={error} headingRef={headingRef} />}
 
-      {recording && (
-        <>
-          <RecordingStrip recordedAt={recording.recorded_at} />
-          <RecordingInputs posting={recording.job_description} />
-          <AnalysisResult analysis={recording.analysis} headingRef={headingRef} describedBy={STRIP_ID} />
-          <div>
-            <Link href="/plan" className={secondaryButton}>
-              See the recorded plan for this posting
-            </Link>
-          </div>
-        </>
-      )}
-
-      {!recording && error && isModeError(error) && <ModeErrorPanel error={error} headingRef={headingRef} />}
-
-      {!recording && error && !isModeError(error) && (
+      {error && !isModeError(error) && (
         <StatusPanel
           tone={error.kind === "busy" ? "info" : "stopped"}
           heading={error.kind === "busy" ? BUSY_HEADING : "The request failed"}
@@ -317,12 +283,12 @@ export function JobAnalysisView() {
         </StatusPanel>
       )}
 
-      {!recording && isRelayWorking(relay.phase) && <RelayProgress run={relay} />}
-      {!recording && isRelayProblem(relay) && (
+      {isRelayWorking(relay.phase) && <RelayProgress run={relay} />}
+      {isRelayProblem(relay) && (
         <RelayProblem run={relay} onRetry={() => void submit()} onChangeModel={() => openDialog()} />
       )}
 
-      {!recording && (relayAnalysis ?? analysis) && (
+      {(relayAnalysis ?? analysis) && (
         <>
           <AnalysisResult analysis={(relayAnalysis ?? analysis) as JobAnalysis} headingRef={headingRef} />
           <div>
@@ -333,14 +299,12 @@ export function JobAnalysisView() {
         </>
       )}
 
-      {!demo && <RecordedExamples slot={slot} showPicker disabled={loading || isRelayWorking(relay.phase)} />}
-      {demo && <RecordedExamples slot={slot} showPicker={false} />}
       </ServerGate>
     </div>
   );
 }
 
-// The h2 text of an analysis (also announced for a recording). Used by AnalysisResult and the view.
+// The h2 text of an analysis. Used by AnalysisResult.
 function analysisHeading(analysis: JobAnalysis): string {
   return analysis.title.trim() || "Job analysis";
 }
@@ -350,11 +314,9 @@ function analysisHeading(analysis: JobAnalysis): string {
 function AnalysisResult({
   analysis,
   headingRef,
-  describedBy,
 }: {
   analysis: JobAnalysis;
   headingRef: React.Ref<HTMLHeadingElement>;
-  describedBy?: string;
 }) {
   const seniority = SENIORITY[analysis.seniority];
   const eligibility = analysis.requirements.filter((r) => r.coverage === "not_applicable");
@@ -368,7 +330,7 @@ function AnalysisResult({
   return (
     <section className="space-y-4 rounded-md border-0 p-0 sm:border sm:border-rule sm:bg-surface sm:p-6">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h2 ref={headingRef} tabIndex={-1} aria-describedby={describedBy} className="text-title">
+        <h2 ref={headingRef} tabIndex={-1} className="text-title">
           {analysisHeading(analysis)}
         </h2>
         {seniority && <span className="text-meta text-ink-muted">{seniority}</span>}

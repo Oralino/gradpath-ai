@@ -159,8 +159,8 @@ def search_client(kb_service) -> TestClient:
     return TestClient(app)
 
 
-def test_search_is_limited_per_ip_in_demo_mode(kb_service, monkeypatch, clock):
-    use(monkeypatch, settings_for("demo"))
+def test_search_is_limited_per_ip_in_live_mode(kb_service, monkeypatch, clock):
+    use(monkeypatch, settings_for("live"))
     c = search_client(kb_service)
     codes = [c.post("/api/search", json={"query": "sql index"}, headers=ip(1)).status_code
              for _ in range(3)]  # fmt: skip
@@ -173,7 +173,7 @@ def test_search_is_limited_per_ip_in_demo_mode(kb_service, monkeypatch, clock):
 
 
 def test_search_has_a_global_daily_cap(kb_service, monkeypatch, clock):
-    use(monkeypatch, settings_for("demo"))
+    use(monkeypatch, settings_for("live"))
     monkeypatch.setitem(ratelimit.GLOBAL, "search", (Window(3, ratelimit.DAY),))
     c = search_client(kb_service)
     codes = [c.post("/api/search", json={"query": "sql index"}, headers=ip(n)).status_code
@@ -353,7 +353,7 @@ def test_workflow_runs_started_through_assist_count(kb_service, monkeypatch, clo
 
 
 def test_one_ipv6_network_counts_as_one_client(kb_service, monkeypatch, clock):
-    use(monkeypatch, settings_for("demo"))
+    use(monkeypatch, settings_for("live"))
     c = search_client(kb_service)
     codes = [
         c.post("/api/search", json={"query": "sql index"},
@@ -364,18 +364,19 @@ def test_one_ipv6_network_counts_as_one_client(kb_service, monkeypatch, clock):
 
 
 def test_without_trusted_proxies_a_forged_header_changes_nothing(kb_service, monkeypatch, clock):
-    use(monkeypatch, settings_for("demo", trusted_proxy_hops=0))
+    use(monkeypatch, settings_for("live", trusted_proxy_hops=0))
     c = search_client(kb_service)
     codes = [c.post("/api/search", json={"query": "sql index"}, headers=ip(n)).status_code
              for n in range(3)]  # fmt: skip
     assert codes == [200, 200, 429]  # all one client: the connection address
 
 
-def test_demo_model_routes_are_refused_without_counting(monkeypatch, clock):
-    use(monkeypatch, settings_for("demo"))
+def test_model_routes_without_sign_in_set_up_are_refused_without_counting(monkeypatch, clock):
+    """T-034: live mode started with no sign-in settings answers 503 before any rate limit."""
+    use(monkeypatch, Settings(_env_file=None, app_mode="live", trusted_proxy_hops=1))
     c = TestClient(create_app(use_lifespan=False))
     for _ in range(10):
-        assert c.post("/api/chat", json={"question": "What?"}, headers=ip(1)).status_code == 403
+        assert c.post("/api/chat", json={"question": "What?"}, headers=ip(1)).status_code == 503
     assert len(ratelimit.LIMITER._events) == 0
 
 
@@ -401,7 +402,7 @@ def test_assist_refuses_a_spent_run_quota_before_routing(kb_service, monkeypatch
 def test_a_huge_body_is_refused_before_anything_reads_it(monkeypatch, clock, chunked):
     from gradpath.api.main import MAX_BODY_BYTES
 
-    use(monkeypatch, settings_for("demo"))
+    use(monkeypatch, settings_for("live"))
     c = TestClient(create_app(use_lifespan=False))
     big = b'{"question": "' + b"x" * (MAX_BODY_BYTES + 10) + b'"}'
     content = iter([big[:1000], big[1000:]]) if chunked else big
@@ -410,6 +411,6 @@ def test_a_huge_body_is_refused_before_anything_reads_it(monkeypatch, clock, chu
 
 
 def test_a_normal_body_still_works(kb_service, monkeypatch, clock):
-    use(monkeypatch, settings_for("demo"))
+    use(monkeypatch, settings_for("live"))
     c = search_client(kb_service)
     assert c.post("/api/search", json={"query": "sql index " * 40}).status_code == 200
