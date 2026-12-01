@@ -5,7 +5,7 @@ Non-trivial work gets a ticket in `tickets/open/` (moved to `tickets/in-progress
 Milestones follow the spec's order, adjusted to the owner's decisions (`../product/REQUIREMENTS.md`).
 
 ## Current
-- [ ] [T-041](tickets/in-progress/T-041-corpus-expansion.md): expand the knowledge base from 29 to 50 documents across six areas and update user-facing copy to full-stack (ingested 3,657 chunks, Qdrant Cloud synced, retrieval eval v1.4 Recall@5 0.956; ready for PR).
+- [x] [T-041](tickets/done/T-041-corpus-expansion.md): expand the knowledge base from 29 to 50 documents across six areas and update user-facing copy to full-stack (ingested 3,657 chunks, Qdrant Cloud synced, retrieval eval v1.4 Recall@5 0.956; owner, 2026-12-01).
 - [x] [T-040](tickets/done/T-040-injection-regression-tests.md): regression tests for HTML injection (profile, resume import) and DOCX XML entities (owner, 2026-12-01).
 - [x] [T-039](tickets/done/T-039-dev-server-csp.md): no CSP on the local `next dev` server (production keeps enforcing; owner, 2026-12-01).
 - [x] [T-038](tickets/done/T-038-dynamic-profile-rows.md): Projects and Experience follow the resume (no fixed count of 6); profile size cap 12,000 -> 20,000 (owner, 2026-12-01).
@@ -54,7 +54,7 @@ Security gaps from `../engineering/SECURITY.md` (proposed, waiting for the owner
       Reranker scores tried in T-010: no better. Follow-up moved to "Current" (answer-step abstention).
 - [ ] More new-grad backend job descriptions in `private/job_descriptions/` (one so far).
 - [x] **After Milestone 6 (owner decision 2026-11-19):** corpus update driven by need, in a T-009-style
-      ticket ([T-041](tickets/in-progress/T-041-corpus-expansion.md), 2026-12-01: 21 sources added covering K8s probes/lifecycle, Postgres locking/EXPLAIN/SELECT, GitHub Actions triggers, Kafka design/consumers, plus security, networking, frontend, backend stacks, and AI engineering; `q-031`, `q-047`, `q-049`, `q-050` relabelled with 7 new near-topic uncovered questions).
+      ticket ([T-041](tickets/done/T-041-corpus-expansion.md), 2026-12-01: 21 sources added covering K8s probes/lifecycle, Postgres locking/EXPLAIN/SELECT, GitHub Actions triggers, Kafka design/consumers, plus security, networking, frontend, backend stacks, and AI engineering; `q-031`, `q-047`, `q-049`, `q-050` relabelled with 7 new near-topic uncovered questions).
 
 ## Milestones
 The milestone plan and its story (what, why, what it does) live in [MILESTONES.md](MILESTONES.md).

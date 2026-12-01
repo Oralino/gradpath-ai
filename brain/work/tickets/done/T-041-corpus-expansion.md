@@ -2,8 +2,8 @@
 Index entries go in `../../TASKS.md` (open) and `../../DONE.md` (closed).
 
 - **Type:** change
-- **Status:** in progress
-- **Opened:** 2026-12-01 · **Closed:**
+- **Status:** done
+- **Opened:** 2026-12-01 · **Closed:** 2026-12-01
 - **GitHub Issue:** none
 
 ## Summary
@@ -28,11 +28,12 @@ Expand the indexed knowledge base from 29 to 50 documents (reaching the 30–50 
 
 ## Changes
 - Branch: `feat/t-041-corpus-expansion`
-- PR:
-- Files touched: `knowledge_base/source_manifest.csv`, `knowledge_base/index_info.json`, `backend/src/gradpath/ingestion/clean.py`, `backend/tests/test_ingestion.py`, `backend/src/gradpath/rag/answer.py`, `frontend/app/page.tsx`, `frontend/app/layout.tsx`, `frontend/lib/examples.ts`, `evaluation/retrieval_questions.jsonl`, `evaluation/results/retrieval-20261201-233138.json`, `backend/tests/test_evaluation.py`, `brain/product/REQUIREMENTS.md`, `brain/engineering/ARCHITECTURE.md`, `brain/engineering/EVALUATION.md`, `README.md`, `brain/work/TASKS.md`, `brain/work/tickets/in-progress/T-041-corpus-expansion.md`
+- PR: [#32](https://github.com/Oralino/gradpath-ai/pull/32)
+- Files touched: `knowledge_base/source_manifest.csv`, `knowledge_base/index_info.json`, `backend/src/gradpath/ingestion/clean.py`, `backend/tests/test_ingestion.py`, `backend/src/gradpath/rag/answer.py`, `frontend/app/page.tsx`, `frontend/app/layout.tsx`, `frontend/lib/examples.ts`, `evaluation/retrieval_questions.jsonl`, `evaluation/results/retrieval-20261201-233138.json`, `backend/tests/test_evaluation.py`, `brain/product/REQUIREMENTS.md`, `brain/engineering/ARCHITECTURE.md`, `brain/engineering/EVALUATION.md`, `README.md`, `brain/work/TASKS.md`, `brain/work/DONE.md`, `brain/work/tickets/done/T-041-corpus-expansion.md`
 - Commits (hash, message):
   - `7777151` docs: open T-041 and propose 21 corpus sources (T-041)
   - `2c13a7b` feat: update app and docs copy from backend-only to full-stack (T-041)
+  - `dbca68e` feat: ingest 21 approved corpus sources, sync cloud index, and record v1.4 retrieval eval (T-041)
 
 ## Verification
 - `ingest --only ...`: all 62 pages fetched cleanly; `Embedding cache: 1727 hits, 1930 misses`; `Indexed 3657 chunks into 'gradpath_kb'`; `knowledge_base/index_info.json` updated to 50 documents, 3,657 chunks (`sources_as_of: 2026-11-19`, `sources_newest: 2026-12-01`).
