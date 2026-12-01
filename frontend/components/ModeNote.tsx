@@ -28,5 +28,9 @@ export function ModeNote() {
       unavailable. You can still edit your profile{info.searchEnabled ? <> and {search}</> : null}.
     </>
   );
-  return <p className="max-w-3xl text-small text-ink-muted">{body}</p>;
+  return (
+    <p id="mode-note" className="max-w-3xl text-small text-ink-muted">
+      {body}
+    </p>
+  );
 }

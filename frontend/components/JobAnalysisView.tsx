@@ -127,7 +127,7 @@ export function JobAnalysisView() {
   // Sends one /api/jobs/analyze request with an AbortController. Called by the form and "Try
   // again" only: no automatic retry. Stale responses (after Stop waiting) are dropped.
   async function submit() {
-    if (loading || isRelayWorking(relay.phase)) return;
+    if (setup.notSetUp || loading || isRelayWorking(relay.phase)) return;
     const problem = validate();
     setFieldError(problem);
     if (problem) {
@@ -196,13 +196,18 @@ export function JobAnalysisView() {
       <ModeNote />
       <ServerGate>
       <form
-        className="space-y-4 rounded-md border border-rule bg-surface p-4 sm:p-6"
+        className="rounded-md border border-rule bg-surface p-4 sm:p-6"
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
           void submit();
         }}
       >
+        <fieldset
+          disabled={setup.notSetUp}
+          aria-describedby={setup.notSetUp ? "mode-note" : undefined}
+          className="min-w-0 space-y-4"
+        >
         <ProviderStrip />
         <div className="space-y-1">
           <label htmlFor="posting" className="text-label">
@@ -216,7 +221,7 @@ export function JobAnalysisView() {
             onChange={(e) => setPosting(e.target.value)}
             aria-invalid={fieldError ? true : undefined}
             aria-describedby={fieldError ? "posting-help posting-count posting-error" : "posting-help posting-count"}
-            className={`w-full rounded-md border bg-surface px-3 py-2 text-body ${fieldError ? "border-stopped" : "border-line"}`}
+            className={`w-full rounded-md border bg-surface px-3 py-2 text-body disabled:bg-sunken disabled:text-ink-muted disabled:cursor-not-allowed ${fieldError ? "border-stopped" : "border-line"}`}
           />
           <p id="posting-help" className="text-meta text-ink-muted">
             Paste the posting&apos;s text. Links are not fetched.
@@ -261,6 +266,7 @@ export function JobAnalysisView() {
           </button>
         </div>
         )}
+        </fieldset>
       </form>
       {(setup.liveMode || setup.localMode) && <ProviderPicker mode={setup.liveMode ? "live" : "local"} />}
 

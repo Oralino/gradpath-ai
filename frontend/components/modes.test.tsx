@@ -3,7 +3,8 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { Assistant } from "@/components/Assistant";
 import { JobAnalysisView } from "@/components/JobAnalysisView";
 import { ModeBadge } from "@/components/ModeBadge";
-import { PlanView } from "@/components/PlanView";
+import { PlanView, RESULT_STORAGE_KEY } from "@/components/PlanView";
+import { planResult } from "@/components/planFixtures";
 import { inMode, json, LIVE_NOT_SET_UP, routeFetch } from "@/components/serverFixtures";
 import { SiteHeader } from "@/components/SiteHeader";
 import { resetForTests, setKey, setSignIn } from "@/lib/liveSession";
@@ -72,21 +73,50 @@ describe("mode badge and note", () => {
     expect(screen.queryByText(/not set up for model features/)).toBeNull();
   });
 
-  test("live without model features: the not-set-up note on every screen, the form stays, setup controls are gone", () => {
+  test("live without model features: the not-set-up note on every screen, form controls are disabled, links stay active, setup controls are gone", () => {
     const { container } = render(inMode(<Assistant />, LIVE_NOT_SET_UP));
     expect(container.textContent).toContain("This server is not set up for model features yet");
     expect(container.textContent).toContain("You can still edit your profile and search the sources.");
     expect(screen.getByRole("link", { name: "search the sources" }).getAttribute("href")).toBe("/search");
-    expect(screen.getByLabelText("Your question")).toBeTruthy();
+    const editLinkAsk = screen.getByRole("link", { name: "Edit profile" });
+    expect(editLinkAsk.getAttribute("href")).toBe("/profile");
+    expect(editLinkAsk.matches(":disabled")).toBe(false);
+    expect(screen.getByLabelText("Your question").matches(":disabled")).toBe(true);
+    expect(screen.getByRole("button", { name: "Paste a job posting" }).matches(":disabled")).toBe(true);
+    expect(screen.getByRole("button", { name: "Use the sample profile (fictional)" }).matches(":disabled")).toBe(true);
+    const askFieldset = container.querySelector("fieldset");
+    expect(askFieldset?.disabled).toBe(true);
+    expect(askFieldset?.getAttribute("aria-describedby")).toBe("mode-note");
     expect(screen.queryByRole("button", { name: "Set up live mode" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Ask" })).toBeNull();
     cleanup();
-    render(inMode(<JobAnalysisView />, LIVE_NOT_SET_UP));
+    const jobView = render(inMode(<JobAnalysisView />, LIVE_NOT_SET_UP));
     expect(screen.getByText(/not set up for model features/)).toBeTruthy();
+    expect(screen.getByLabelText("Job posting").matches(":disabled")).toBe(true);
+    expect(screen.queryByRole("button", { name: "Use sample posting" })).toBeNull();
+    const jobFieldset = jobView.container.querySelector("fieldset");
+    expect(jobFieldset?.disabled).toBe(true);
+    expect(jobFieldset?.getAttribute("aria-describedby")).toBe("mode-note");
     expect(screen.queryByRole("button", { name: "Analyse posting" })).toBeNull();
     cleanup();
-    render(inMode(<PlanView />, LIVE_NOT_SET_UP));
+    window.sessionStorage.setItem(RESULT_STORAGE_KEY, JSON.stringify(planResult()));
+    const planView = render(inMode(<PlanView />, LIVE_NOT_SET_UP));
     expect(screen.getByText(/not set up for model features/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Paste a job posting" }).matches(":disabled")).toBe(true);
+    expect(screen.getByRole("button", { name: "Use the sample posting" }).matches(":disabled")).toBe(true);
+    expect(screen.getByRole("button", { name: "Use the sample profile (fictional)" }).matches(":disabled")).toBe(true);
+    const editLinkPlan = screen.getByRole("link", { name: "Edit profile" });
+    expect(editLinkPlan.getAttribute("href")).toBe("/profile");
+    expect(editLinkPlan.matches(":disabled")).toBe(false);
+    expect(screen.getByLabelText("Correction").matches(":disabled")).toBe(true);
+    expect(screen.getByRole("button", { name: "Add correction" }).matches(":disabled")).toBe(true);
+    expect(screen.getByRole("button", { name: "Re-run with corrections" }).matches(":disabled")).toBe(true);
+    const planFieldsets = planView.container.querySelectorAll("fieldset");
+    expect(planFieldsets.length).toBe(2);
+    for (const fs of planFieldsets) {
+      expect(fs.disabled).toBe(true);
+      expect(fs.getAttribute("aria-describedby")).toBe("mode-note");
+    }
     expect(screen.queryByRole("button", { name: "Build plan" })).toBeNull();
   });
 

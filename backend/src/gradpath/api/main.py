@@ -104,10 +104,13 @@ def check_live_settings(settings: Settings) -> None:
     if not settings.signin_settings_given:
         log.warning("live mode without GitHub sign-in settings: model routes are off")
         return
-    if not GITHUB_CLIENT_ID_SHAPE.fullmatch((settings.github_client_id or "").strip()):
+    if not GITHUB_CLIENT_ID_SHAPE.fullmatch(settings.github_client_id or ""):
         raise RuntimeError("APP_MODE=live needs GITHUB_CLIENT_ID (the GitHub OAuth App's id)")
     client_secret = settings.github_client_secret
-    if client_secret is None or not client_secret.get_secret_value().strip():
+    raw_client_secret = "" if client_secret is None else client_secret.get_secret_value()
+    if not raw_client_secret or any(
+        c.isspace() or ord(c) < 33 or ord(c) == 127 for c in raw_client_secret
+    ):
         raise RuntimeError("APP_MODE=live needs GITHUB_CLIENT_SECRET (the OAuth App's secret)")
     secret = "" if settings.session_secret is None else settings.session_secret.get_secret_value()
     if not _strong_secret(secret):

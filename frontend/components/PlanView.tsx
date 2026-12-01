@@ -215,7 +215,7 @@ export function PlanView() {
 
   // Local length check, then a background run. Called by Build plan, Re-run and Try again.
   function build(withCorrections: string[]) {
-    if (!profile || locked || tooSmall) return;
+    if (setup.notSetUp || !profile || locked || tooSmall) return;
     const len = charCount(job.trim());
     const problem =
       len < JOB_MIN
@@ -240,6 +240,7 @@ export function PlanView() {
   }
 
   function addCorrection() {
+    if (setup.notSetUp) return;
     const text = draft.trim();
     const len = charCount(text);
     const problem =
@@ -279,7 +280,11 @@ export function PlanView() {
   const problemRun = liveMode && run.phase === "expired" ? { ...run, failure: EXPIRED_LIVE } : run;
 
   const correctionsSection = (
-    <>
+    <fieldset
+      disabled={setup.notSetUp}
+      aria-describedby={setup.notSetUp ? "mode-note" : undefined}
+      className="min-w-0 space-y-4"
+    >
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h2 className="text-title">Correct an assumption</h2>
         <p className="text-meta tabular-nums text-ink-muted">
@@ -319,7 +324,7 @@ export function PlanView() {
           onChange={(e) => setDraft(e.target.value)}
           aria-invalid={draftError ? true : undefined}
           aria-describedby={draftError ? "correction-count correction-error" : "correction-count"}
-          className={`w-full rounded-md border bg-surface px-3 py-2 text-body ${draftError ? "border-stopped" : "border-line"}`}
+          className={`w-full rounded-md border bg-surface px-3 py-2 text-body disabled:bg-sunken disabled:text-ink-muted disabled:cursor-not-allowed ${draftError ? "border-stopped" : "border-line"}`}
         />
         {draftError && (
           <p id="correction-error" className="flex items-center gap-1 text-meta text-stopped">
@@ -353,7 +358,7 @@ export function PlanView() {
           {missing}
         </p>
       )}
-    </>
+    </fieldset>
   );
 
   return (
@@ -361,13 +366,18 @@ export function PlanView() {
       <ModeNote />
       <ServerGate>
       <form
-        className="max-w-3xl space-y-4 rounded-md border border-rule bg-surface p-4 sm:p-6"
+        className="max-w-3xl rounded-md border border-rule bg-surface p-4 sm:p-6"
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
           build(corrections);
         }}
       >
+        <fieldset
+          disabled={setup.notSetUp}
+          aria-describedby={setup.notSetUp ? "mode-note" : undefined}
+          className="min-w-0 space-y-4"
+        >
         <ProviderStrip />
         {handoffNotice && (
           <p className="flex items-start gap-2 text-small text-caution">
@@ -392,7 +402,7 @@ export function PlanView() {
                 onChange={(e) => setJob(e.target.value)}
                 aria-invalid={jobError ? true : undefined}
                 aria-describedby={jobError ? "plan-job-count plan-job-error" : "plan-job-count"}
-                className={`w-full rounded-md border bg-surface px-3 py-2 text-body ${jobError ? "border-stopped" : "border-line"}`}
+                className={`w-full rounded-md border bg-surface px-3 py-2 text-body disabled:bg-sunken disabled:text-ink-muted disabled:cursor-not-allowed ${jobError ? "border-stopped" : "border-line"}`}
               />
               <p className="text-meta text-ink-muted">
                 Paste the posting text ({JOB_MIN}-{JOB_MAX.toLocaleString("en-US")} characters). Links are not fetched.
@@ -511,6 +521,7 @@ export function PlanView() {
             </button>
           </div>
         )}
+        </fieldset>
       </form>
       {(setup.liveMode || setup.localMode) && (
         <ProviderPicker

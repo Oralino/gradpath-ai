@@ -294,8 +294,14 @@ def _with(**update):
     [
         (_with(github_client_id=None), "GITHUB_CLIENT_ID"),
         (_with(github_client_id="x y"), "GITHUB_CLIENT_ID"),
+        (_with(github_client_id=" Iv1.abcdef12"), "GITHUB_CLIENT_ID"),
+        (_with(github_client_id="Iv1.abcdef12 "), "GITHUB_CLIENT_ID"),
+        (_with(github_client_id="Iv1.abcdef12\n"), "GITHUB_CLIENT_ID"),
         (_with(github_client_secret=None), "GITHUB_CLIENT_SECRET"),
         (_with(github_client_secret=SecretStr("   ")), "GITHUB_CLIENT_SECRET"),
+        (_with(github_client_secret=SecretStr(" secret-val")), "GITHUB_CLIENT_SECRET"),
+        (_with(github_client_secret=SecretStr("secret-val ")), "GITHUB_CLIENT_SECRET"),
+        (_with(github_client_secret=SecretStr("secret val")), "GITHUB_CLIENT_SECRET"),
         (_with(session_secret=None), "SESSION_SECRET"),
         (_with(session_secret=SecretStr("short-secret")), "SESSION_SECRET"),
         (_with(session_secret=SecretStr("sëcret-" + "s" * 40)), "SESSION_SECRET"),
@@ -314,7 +320,15 @@ def test_live_refuses_to_start_without_github_sign_in_settings(monkeypatch, sett
         monkeypatch.delenv(var, raising=False)
     with pytest.raises(RuntimeError, match=names) as err:
         check_live_settings(settings)
-    for value in ("short-secret", "spaces", "sëcret", "site.example"):
+    for value in (
+        "short-secret",
+        "spaces",
+        "sëcret",
+        "site.example",
+        "secret-val",
+        "secret val",
+        "Iv1.abcdef12",
+    ):
         assert value not in str(err.value)
 
 
