@@ -4,8 +4,8 @@ Ticket for removing the fixed 6-entry caps on profile Projects and Experience. I
 [WALKTHROUGH.md](../../../engineering/WALKTHROUGH.md).
 
 - **Type:** change
-- **Status:** in progress
-- **Opened:** 2026-12-01 · **Closed:**
+- **Status:** done
+- **Opened:** 2026-12-01 · **Closed:** 2026-12-01
 - **GitHub Issue:** none
 
 ## Summary
@@ -33,7 +33,7 @@ follow however many projects and roles the visitor's resume (or form) has.
 
 ## Changes
 - Branch: `feat/t-038-dynamic-profile-rows`
-- PR:
+- PR: [#28](https://github.com/Oralino/gradpath-ai/pull/28)
 - Files touched: `backend/src/gradpath/workflows/schemas.py` (no `max_length` on projects /
   experience, `MAX_PROFILE_CHARS` 20,000), `backend/src/gradpath/profiles/resume.py` (count caps
   removed from `to_profile`), `backend/src/gradpath/api/main.py` (comment),
@@ -42,6 +42,7 @@ follow however many projects and roles the visitor's resume (or form) has.
   `test_workflow_graph.py`, `profileStore.test.ts`, `ProfileForm.test.tsx`; `SECURITY.md`,
   `WALKTHROUGH.md`.
 - Commits (hash, message):
+  - `c61426d` feat: let profile projects and experience follow the resume (T-038)
 
 ## Verification
 - Backend: 1031 passed (`APP_MODE=local`), ruff check and format clean. New tests: 9 projects and
