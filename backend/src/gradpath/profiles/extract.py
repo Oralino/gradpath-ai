@@ -7,6 +7,7 @@ filenames, raw bytes, or extracted text.
 
 import io
 import zipfile
+import zlib
 
 import docx
 import pypdf
@@ -22,6 +23,7 @@ MAX_UPLOAD_BYTES = 2 * 1024 * 1024  # 2 MB
 MAX_PDF_PAGES = 10
 MAX_DOCX_UNCOMPRESSED_BYTES = 5 * 1024 * 1024  # 5 MB
 MAX_DOCX_ENTRIES = 200
+DOCX_READ_CHUNK_BYTES = 65_536
 
 UNSUPPORTED_FILE = "Only PDF (.pdf) and Word (.docx) files are supported."
 ENCRYPTED_PDF = (
@@ -98,7 +100,7 @@ def _table_lines(table: Table) -> list[str]:
 
 
 def _extract_docx(data: bytes) -> tuple[str, None]:
-    """Inspect zip central directory before opening `python-docx`, then extract reading order."""
+    """Inspect zip central directory and stream-verify real decompressed bytes first."""
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as zf:
             infos = zf.infolist()
@@ -109,9 +111,22 @@ def _extract_docx(data: bytes) -> tuple[str, None]:
                 raise ExtractError(DOCX_TOO_LARGE)
             if "word/document.xml" not in {info.filename for info in infos}:
                 raise ExtractError(UNSUPPORTED_FILE)
+            # Central-directory file_size can be spoofed; allow only standard STORED/DEFLATED
+            # entries and stream-verify real decompressed bytes + CRC before python-docx runs.
+            total_read = 0
+            for info in infos:
+                if info.is_dir():
+                    continue
+                if info.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
+                    raise ExtractError(UNSUPPORTED_FILE)
+                with zf.open(info, "r") as entry:
+                    while chunk := entry.read(DOCX_READ_CHUNK_BYTES):
+                        total_read += len(chunk)
+                        if total_read > MAX_DOCX_UNCOMPRESSED_BYTES:
+                            raise ExtractError(DOCX_TOO_LARGE)
     except ExtractError:
         raise
-    except (zipfile.BadZipFile, OSError):
+    except (zipfile.BadZipFile, zlib.error, RuntimeError, OSError):
         raise ExtractError(UNSUPPORTED_FILE) from None
 
     try:

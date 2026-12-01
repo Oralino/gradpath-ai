@@ -85,12 +85,13 @@ export function generateNonce(): string {
   return btoa(String.fromCharCode(...bytes));
 }
 
-/** The CSP header name and value for one nonce. Reads CSP_REPORT_ONLY on each call (report-only
- *  unless it is exactly "false"), so a setting change needs no module reload. */
+/** The CSP header name and value for one nonce. Reads CSP_REPORT_ONLY on each call (enforcing
+ *  by default; set CSP_REPORT_ONLY="true" for report-only), so a setting change needs no module
+ *  reload. */
 export function cspHeader(nonce: string): { name: string; value: string } {
-  const enforcing = process.env.CSP_REPORT_ONLY === "false";
+  const reportOnly = process.env.CSP_REPORT_ONLY?.toLowerCase() === "true";
   return {
-    name: enforcing ? "Content-Security-Policy" : "Content-Security-Policy-Report-Only",
+    name: reportOnly ? "Content-Security-Policy-Report-Only" : "Content-Security-Policy",
     value: CSP_DIRECTIVES_TEMPLATE.replaceAll("{NONCE}", nonce),
   };
 }

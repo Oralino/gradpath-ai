@@ -108,6 +108,7 @@ describe("proxy", () => {
       expect(response.headers.get("x-middleware-request-" + PROXY_SECRET_HEADER)).toBe(SECRET);
       expect(response.headers.get("x-middleware-request-" + CLIENT_IP_HEADER)).toBe("198.51.100.7");
       expect(response.headers.get("x-middleware-request-" + NONCE_HEADER)).toBeNull();
+      expect(response.headers.get("content-security-policy")).toBeNull();
       expect(response.headers.get("content-security-policy-report-only")).toBeNull();
     } finally {
       delete process.env.PROXY_SHARED_SECRET;
@@ -120,23 +121,23 @@ describe("proxy", () => {
       delete process.env.CSP_REPORT_ONLY;
     });
 
-    it("is report-only by default", () => {
-      const r = page();
-      expect(r.headers.get("content-security-policy-report-only")).toContain("script-src");
-      expect(r.headers.get("content-security-policy")).toBeNull();
-    });
-
-    it("enforces when CSP_REPORT_ONLY is false, read per request", () => {
-      process.env.CSP_REPORT_ONLY = "false";
+    it("enforces by default", () => {
       const r = page();
       expect(r.headers.get("content-security-policy")).toContain("script-src");
       expect(r.headers.get("content-security-policy-report-only")).toBeNull();
     });
 
+    it("switches to report-only when CSP_REPORT_ONLY is true, read per request", () => {
+      process.env.CSP_REPORT_ONLY = "true";
+      const r = page();
+      expect(r.headers.get("content-security-policy-report-only")).toContain("script-src");
+      expect(r.headers.get("content-security-policy")).toBeNull();
+    });
+
     it("replaces every {NONCE} with the request's nonce", () => {
       const r = page();
       const nonce = r.headers.get("x-middleware-request-" + NONCE_HEADER) ?? "";
-      const csp = r.headers.get("content-security-policy-report-only") ?? "";
+      const csp = r.headers.get("content-security-policy") ?? "";
       expect(csp).not.toContain("{NONCE}");
       expect(csp).toContain(`script-src 'nonce-${nonce}'`);
       expect(csp).toContain(`style-src 'nonce-${nonce}'`);
@@ -153,7 +154,7 @@ describe("proxy", () => {
       const r = page();
       const nonce = r.headers.get("x-middleware-request-" + NONCE_HEADER);
       expect(nonce).toBeTruthy();
-      expect(r.headers.get("x-middleware-request-content-security-policy-report-only")).toContain(
+      expect(r.headers.get("x-middleware-request-content-security-policy")).toContain(
         `'nonce-${nonce}'`,
       );
     });
@@ -163,7 +164,7 @@ describe("proxy", () => {
     });
 
     it("connect-src allows only self and IPv4/hostname loopback (no invalid [::1] source)", () => {
-      const csp = page().headers.get("content-security-policy-report-only") ?? "";
+      const csp = page().headers.get("content-security-policy") ?? "";
       const connect = csp.split("; ").find((d) => d.startsWith("connect-src ")) ?? "";
       expect(connect).toBe("connect-src 'self' http://localhost:* http://127.0.0.1:*");
       expect(csp).not.toContain("[::1]");

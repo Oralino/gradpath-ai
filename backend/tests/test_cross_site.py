@@ -150,27 +150,28 @@ STRICT_DIRECTIVES = [
 ]
 
 
-def test_csp_report_only_by_default(app_and_calls):
-    """API responses set Content-Security-Policy-Report-Only by default with strict directives."""
+def test_csp_enforcing_by_default(app_and_calls, monkeypatch):
+    """API responses set enforcing Content-Security-Policy by default with strict directives."""
+    monkeypatch.delenv("CSP_REPORT_ONLY", raising=False)
     c, _ = app_and_calls
-    resp = c.get("/api/health")
-    assert resp.status_code == 200
-    csp = resp.headers.get("content-security-policy-report-only")
-    assert csp == main_module.CSP_DIRECTIVES
-    assert "content-security-policy" not in resp.headers
-    for directive in STRICT_DIRECTIVES:
-        assert directive in csp
-
-
-def test_csp_switches_to_enforcing_when_env_false(monkeypatch):
-    """When CSP_REPORT_ONLY=false, Content-Security-Policy is set instead."""
-    monkeypatch.setenv("CSP_REPORT_ONLY", "false")
-    c = TestClient(create_app(use_lifespan=False))
     resp = c.get("/api/health")
     assert resp.status_code == 200
     csp = resp.headers.get("content-security-policy")
     assert csp == main_module.CSP_DIRECTIVES
     assert "content-security-policy-report-only" not in resp.headers
+    for directive in STRICT_DIRECTIVES:
+        assert directive in csp
+
+
+def test_csp_switches_to_report_only_when_env_true(monkeypatch):
+    """When CSP_REPORT_ONLY=true, Content-Security-Policy-Report-Only is set instead."""
+    monkeypatch.setenv("CSP_REPORT_ONLY", "true")
+    c = TestClient(create_app(use_lifespan=False))
+    resp = c.get("/api/health")
+    assert resp.status_code == 200
+    csp = resp.headers.get("content-security-policy-report-only")
+    assert csp == main_module.CSP_DIRECTIVES
+    assert "content-security-policy" not in resp.headers
     for directive in STRICT_DIRECTIVES:
         assert directive in csp
 

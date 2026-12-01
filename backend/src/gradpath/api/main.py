@@ -389,7 +389,7 @@ OPEN_ROUTES = {("GET", "/api/health")}
 # here, so the API adds them itself; Vercel passes them through.
 # Content-Security-Policy (T-030): API responses are JSON only, no inline scripts/styles. The
 # frontend's CSP allows connect-src to localhost:* for local models; the API doesn't need that.
-# Report-Only phase first (CSP_REPORT_ONLY=true by default).
+# Enforcing by default (set CSP_REPORT_ONLY=true for Report-Only preview).
 SECURITY_HEADERS = [
     (b"x-frame-options", b"DENY"),
     (b"x-content-type-options", b"nosniff"),
@@ -419,17 +419,14 @@ CSP_HEADERS = {b"content-security-policy", b"content-security-policy-report-only
 
 
 def csp_header_key() -> bytes:
-    """Header key: Content-Security-Policy-Report-Only during preview,
-    Content-Security-Policy after.
+    """Header key: Content-Security-Policy by default, or Report-Only when
+    CSP_REPORT_ONLY=true.
     """
     return (
-        b"content-security-policy"
-        if os.environ.get("CSP_REPORT_ONLY", "true").lower() == "false"
-        else b"content-security-policy-report-only"
+        b"content-security-policy-report-only"
+        if os.environ.get("CSP_REPORT_ONLY", "false").lower() == "true"
+        else b"content-security-policy"
     )
-
-
-CSP_HEADER_KEY = csp_header_key()
 
 
 class SecurityHeaders:

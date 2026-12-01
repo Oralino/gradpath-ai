@@ -5,6 +5,7 @@ refuses in live mode before building a model or opening retrieval."""
 import pytest
 from conftest import plain
 from fastapi import HTTPException, Request
+from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
@@ -34,6 +35,13 @@ OPEN_ROUTES = {
     ("post", "/api/search"),  # no model call (T-018 step 4)
     ("post", "/api/live/check"),  # checks the sign-in and key itself (T-018 step 9, T-026)
 }
+HIDDEN_ROUTES = {
+    ("get", "/api/auth/github/login"),
+    ("get", "/api/auth/github/callback"),
+    ("get", "/api/auth/me"),
+    ("post", "/api/auth/logout"),
+    ("get", "/api/debug/forwarded"),
+}
 
 SIGNIN = {
     "github_client_id": "Iv1.abcdef12",
@@ -49,6 +57,30 @@ def test_every_route_is_either_open_or_in_the_guard_test():
     schema = create_app(use_lifespan=False).openapi()
     found = {(m, p) for p, ops in schema["paths"].items() for m in ops}
     assert found == OPEN_ROUTES | {(m, p) for m, p, _ in MODEL_ROUTES}
+
+
+def _all_api_routes(routes) -> list[APIRoute]:
+    found: list[APIRoute] = []
+    for route in routes:
+        if isinstance(route, APIRoute):
+            found.append(route)
+        elif hasattr(route, "original_router"):
+            found.extend(_all_api_routes(route.original_router.routes))
+        elif hasattr(route, "routes"):
+            found.extend(_all_api_routes(route.routes))
+    return found
+
+
+def test_every_hidden_route_is_in_the_inventory():
+    """Hidden-route inventory (`include_in_schema=False`): catches unreviewed hidden routes."""
+    app = create_app(use_lifespan=False)
+    hidden = {
+        (m.lower(), r.path)
+        for r in _all_api_routes(app.routes)
+        if not r.include_in_schema
+        for m in (r.methods or ())
+    }
+    assert hidden == HIDDEN_ROUTES
 
 
 @pytest.mark.parametrize(
