@@ -266,7 +266,15 @@ def test_profile_total_size_is_capped():
     """Every field within its own limit, but together too big."""
     project = {"name": "p", "description": "d" * 1200, "technologies": ["t" * 200] * 15}
     with pytest.raises(ValidationError, match="profile is too long"):
-        UserProfile.model_validate({"projects": [project] * 4})
+        UserProfile.model_validate({"projects": [project] * 5})
+
+
+def test_profile_has_no_fixed_count_of_projects_or_roles():
+    """T-038: the count follows the resume; only the total size bounds it."""
+    project = {"name": "p", "description": "Built a thing.", "technologies": ["Python"]}
+    role = {"role": "Intern", "description": "Did a thing."}
+    p = UserProfile.model_validate({"projects": [project] * 12, "experience": [role] * 12})
+    assert (len(p.projects), len(p.experience)) == (12, 12)
 
 
 def test_minor_issues_are_kept_on_a_complete_result():

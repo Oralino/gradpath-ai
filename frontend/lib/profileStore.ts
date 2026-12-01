@@ -12,10 +12,9 @@ export const EDUCATION_MAX = 500;
 export const LONG_MAX = 1200;
 export const MAX_SKILLS = 50;
 export const MAX_COURSEWORK = 30;
-export const MAX_PROJECTS = 6;
 export const MAX_TECHNOLOGIES = 15;
-export const MAX_EXPERIENCE = 6;
-export const MAX_PROFILE_CHARS = 12_000;
+// Projects and experience have no count limit (T-038): the whole-profile size bounds them.
+export const MAX_PROFILE_CHARS = 20_000;
 
 export interface SavedProfile {
   profile: UserProfile;
@@ -173,7 +172,6 @@ export function validateProfile(profile: UserProfile): { errors: Record<string, 
   put("skills", listError("skill", profile.skills, MAX_SKILLS));
   put("coursework", listError("coursework item", profile.coursework, MAX_COURSEWORK));
 
-  if (profile.projects.length > MAX_PROJECTS) errors.projects = `Add at most ${MAX_PROJECTS} projects.`;
   profile.projects.forEach((p, i) => {
     const row = `projects.${i}`;
     if (isBlank(p.name) && isBlank(p.description) && p.technologies.every(isBlank)) {
@@ -189,9 +187,6 @@ export function validateProfile(profile: UserProfile): { errors: Record<string, 
     }
   });
 
-  if (profile.experience.length > MAX_EXPERIENCE) {
-    errors.experience = `Add at most ${MAX_EXPERIENCE} experience entries.`;
-  }
   profile.experience.forEach((e, i) => {
     const row = `experience.${i}`;
     if (isBlank(e.role) && isBlank(e.organisation) && isBlank(e.description)) {

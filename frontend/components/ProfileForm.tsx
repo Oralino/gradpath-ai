@@ -10,9 +10,7 @@ import {
   EDUCATION_MAX,
   LONG_MAX,
   MAX_COURSEWORK,
-  MAX_EXPERIENCE,
   MAX_PROFILE_CHARS,
-  MAX_PROJECTS,
   MAX_SKILLS,
   clearProfile,
   loadProfile,
@@ -227,12 +225,12 @@ function Section({
 }
 
 // A repeated group (projects, experience) inside its collapsible Section: the summary shows the
-// count, then the rows and the Add button, which is hidden at the limit. Used twice by ProfileForm.
+// count, then the rows and the Add button. No count limit (T-038): the profile size counter is
+// what stops an over-long profile. Used twice by ProfileForm.
 function Group({
   id,
   title,
   count,
-  max,
   error,
   addLabel,
   onAdd,
@@ -243,7 +241,6 @@ function Group({
   id: string;
   title: string;
   count: number;
-  max: number;
   error?: string;
   addLabel: string;
   onAdd: () => void;
@@ -252,7 +249,7 @@ function Group({
   children: ReactNode;
 }) {
   return (
-    <Section id={`${id}-section`} title={`${title} (${count} of ${max})`} open={open} onToggle={onToggle}>
+    <Section id={`${id}-section`} title={`${title} (${count})`} open={open} onToggle={onToggle}>
       <fieldset id={id} tabIndex={-1} aria-labelledby={`${id}-section-title`} className="space-y-3">
         {error && (
           <p className="flex items-center gap-1 text-meta text-stopped">
@@ -261,13 +258,11 @@ function Group({
           </p>
         )}
         {children}
-        {count < max && (
-          <p>
-            <button type="button" className={textButton} onClick={onAdd}>
-              {addLabel}
-            </button>
-          </p>
-        )}
+        <p>
+          <button type="button" className={textButton} onClick={onAdd}>
+            {addLabel}
+          </button>
+        </p>
       </fieldset>
     </Section>
   );
@@ -745,7 +740,6 @@ export function ProfileForm() {
           id="projects-group"
           title="Projects"
           count={draft.projects.length}
-          max={MAX_PROJECTS}
           error={errors.projects}
           open={!closed.has("projects-group-section")}
           onToggle={(o) => setOpen("projects-group-section", o)}
@@ -809,7 +803,6 @@ export function ProfileForm() {
           id="experience-group"
           title="Experience"
           count={draft.experience.length}
-          max={MAX_EXPERIENCE}
           error={errors.experience}
           open={!closed.has("experience-group-section")}
           onToggle={(o) => setOpen("experience-group-section", o)}

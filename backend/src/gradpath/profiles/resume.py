@@ -2,7 +2,8 @@
 
 Called by `POST /api/profile/from-resume` (api/profile.py). One fast-tier structured call extracts a
 loose `ExtractedProfile`; `to_profile` then makes it a valid `UserProfile` in code (trim, scrub
-contact details, cut to the field limits, cap counts and total size) and lists what it dropped.
+contact details, cut to the field limits, cap list counts and total size; projects and roles
+are bounded by total size only) and lists what it dropped.
 
 Privacy: resume text is personal data. The model call runs with LangSmith tracing forced off; no
 log line here contains resume text (counts only), and model errors are logged by type only
@@ -42,9 +43,9 @@ LONG = 1_200
 MAX_EDUCATION = 5
 MAX_SKILLS = 50
 MAX_COURSEWORK = 30
-MAX_PROJECTS = 6
 MAX_TECHNOLOGIES = 15
-MAX_EXPERIENCE = 6
+# Projects and roles have no count cap (T-038): every one the resume lists is kept, and only the
+# whole-profile size limit below can drop some.
 # If the whole profile is still over MAX_PROFILE_CHARS, descriptions are shortened to this.
 SHORT_DESCRIPTION = 400
 
@@ -244,13 +245,6 @@ def to_profile(extracted: ExtractedProfile) -> ResumeImport:
             experience.append(
                 {"role": role, "organisation": organisation, "description": description}
             )
-    if len(projects) > MAX_PROJECTS:
-        notes.append(f"Kept the first {MAX_PROJECTS} projects of {len(projects)}.")
-        projects = projects[:MAX_PROJECTS]
-    if len(experience) > MAX_EXPERIENCE:
-        notes.append(f"Kept the first {MAX_EXPERIENCE} roles of {len(experience)}.")
-        experience = experience[:MAX_EXPERIENCE]
-
     education_lines = _items(
         extracted.education,
         MAX_EDUCATION,

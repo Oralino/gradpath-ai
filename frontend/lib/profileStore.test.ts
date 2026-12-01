@@ -116,8 +116,8 @@ describe("validateProfile", () => {
     expect(long.errors["projects.0.description"]).toBeUndefined();
     const blank = validateProfile(base({ projects: [{ name: " ", description: "", technologies: [] }] }));
     expect(blank.errors["projects.0"]).toMatch(/remove it/);
-    const seven = Array.from({ length: 7 }, () => project("d"));
-    expect(validateProfile(base({ projects: seven })).errors.projects).toBeTruthy();
+    const twelve = Array.from({ length: 12 }, () => project("d"));
+    expect(validateProfile(base({ projects: twelve })).errors).toEqual({}); // no count limit (T-038)
     const techs = Array.from({ length: 16 }, () => "t");
     const tooMany = validateProfile(base({ projects: [{ name: "n", description: "d", technologies: techs }] }));
     expect(tooMany.errors["projects.0.technologies"]).toBeTruthy();
@@ -134,8 +134,8 @@ describe("validateProfile", () => {
     );
     expect(e.errors["experience.0"]).toBeTruthy();
     expect(e.errors["experience.1.role"]).toBeTruthy();
-    const many = Array.from({ length: 7 }, () => ({ role: "r", description: "d" }));
-    expect(validateProfile(base({ experience: many })).errors.experience).toBeTruthy();
+    const many = Array.from({ length: 12 }, () => ({ role: "r", description: "d" }));
+    expect(validateProfile(base({ experience: many })).errors).toEqual({}); // no count limit (T-038)
   });
 
   test("size counts the omitted fields as null, like model_dump_json", () => {
@@ -147,13 +147,14 @@ describe("validateProfile", () => {
     expect(validateProfile(empty).size).toBe(expected.length);
   });
 
-  test("a profile over 12,000 characters is an error", () => {
+  test("a profile over 20,000 characters is an error", () => {
     const big = base({
       skills: Array.from({ length: 50 }, () => "s".repeat(200)),
       coursework: Array.from({ length: 30 }, () => "c".repeat(200)),
+      projects: Array.from({ length: 4 }, () => ({ name: "n", description: "d".repeat(1200), technologies: [] })),
     });
     const { errors, size } = validateProfile(big);
-    expect(size).toBeGreaterThan(12000);
+    expect(size).toBeGreaterThan(20000);
     expect(errors.size).toBeTruthy();
   });
 });
@@ -164,15 +165,17 @@ describe("code points", () => {
     expect(validateProfile(base({ skills: ["😀".repeat(201)] })).errors.skills).toBeTruthy();
   });
 
-  test("the size limit is exactly 12,000 code points", () => {
-    const coursework = Array.from({ length: 30 }, () => "c".repeat(100));
+  test("the size limit is exactly 20,000 code points", () => {
+    const coursework = Array.from({ length: 30 }, () => "c".repeat(200));
     const skills = Array.from({ length: 50 }, () => "s".repeat(200));
-    const withFill = (len: number) => base({ skills, coursework: coursework.slice(0, 15).concat(["😀".repeat(len)]) });
-    // find the filler length that lands on exactly 12,000
-    const room = 12000 - profileSize(withFill(0));
+    const full = { name: "n", description: "d".repeat(1200), technologies: [] };
+    const withFill = (len: number) =>
+      base({ skills, coursework, projects: [full, full, { name: "n", description: "😀".repeat(len), technologies: [] }] });
+    // find the filler length that lands on exactly 20,000
+    const room = 20000 - profileSize(withFill(0));
     expect(room).toBeGreaterThan(0);
-    expect(room).toBeLessThanOrEqual(200);
-    expect(profileSize(withFill(room))).toBe(12000);
+    expect(room).toBeLessThanOrEqual(1200);
+    expect(profileSize(withFill(room))).toBe(20000);
     expect(validateProfile(withFill(room)).errors.size).toBeUndefined();
     expect(validateProfile(withFill(room + 1)).errors.size).toBeTruthy();
   });
@@ -202,7 +205,7 @@ describe("loadProfile re-validates what it reads", () => {
       base({ skills: ["a".repeat(201)] }),
       base({ skills: Array.from({ length: 51 }, () => "x") }),
       base({ projects: [{ name: "n", description: "d".repeat(1201), technologies: [] }] }),
-      base({ projects: Array.from({ length: 7 }, () => ({ name: "n", description: "d", technologies: [] })) }),
+      base({ projects: Array.from({ length: 20 }, () => ({ name: "n", description: "d".repeat(1200), technologies: [] })) }),
     ]) {
       store(bad);
       expect(loadProfile()).toBeNull();

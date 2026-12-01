@@ -140,8 +140,8 @@ export interface UserProfile {
   education?: string | null;
   skills: string[]; // up to 50
   coursework: string[]; // up to 30
-  projects: ProjectEntry[]; // up to 6
-  experience: ExperienceEntry[]; // up to 6
+  projects: ProjectEntry[]; // any number, within the size limit
+  experience: ExperienceEntry[]; // any number, within the size limit
   weekly_hours?: number | null; // 1-80
   timeline_weeks?: number | null; // 1-52
 }
