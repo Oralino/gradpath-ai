@@ -5,6 +5,7 @@ Non-trivial work gets a ticket in `tickets/open/` (moved to `tickets/in-progress
 Milestones follow the spec's order, adjusted to the owner's decisions (`../product/REQUIREMENTS.md`).
 
 ## Current
+- [x] [T-035](tickets/done/T-035-t034-followups.md): T-034 follow-ups (reject padded GitHub OAuth settings at startup, disable Ask/Job/Plan form controls when not set up, and update README/CLAUDE mode wording).
 - [x] [T-034](tickets/done/T-034-remove-demo-mode.md): remove demo mode and the recorded
       examples; live is the default and starts with nothing set up (owner, 2026-12-01).
 - [x] [T-032](tickets/done/T-032-resume-upload-and-extraction.md): PDF/DOCX resume upload,
