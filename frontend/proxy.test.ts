@@ -119,6 +119,7 @@ describe("proxy", () => {
     const page = () => proxy(new NextRequest("https://site.example/"));
     afterEach(() => {
       delete process.env.CSP_REPORT_ONLY;
+      vi.unstubAllEnvs();
     });
 
     it("enforces by default", () => {
@@ -157,6 +158,24 @@ describe("proxy", () => {
       expect(r.headers.get("x-middleware-request-content-security-policy")).toContain(
         `'nonce-${nonce}'`,
       );
+    });
+
+    it("sends no CSP and no nonce from the dev server only (T-039)", () => {
+      vi.stubEnv("NODE_ENV", "development");
+      const dev = page();
+      expect(dev.headers.get("content-security-policy")).toBeNull();
+      expect(dev.headers.get("content-security-policy-report-only")).toBeNull();
+      expect(dev.headers.get("x-middleware-request-content-security-policy")).toBeNull();
+      expect(dev.headers.get("x-middleware-request-" + NONCE_HEADER)).toBeNull();
+      // CSP_REPORT_ONLY doesn't bring it back in dev either.
+      process.env.CSP_REPORT_ONLY = "true";
+      expect(page().headers.get("content-security-policy-report-only")).toBeNull();
+      // A production build keeps enforcing, even when the page is opened on localhost.
+      vi.stubEnv("NODE_ENV", "production");
+      delete process.env.CSP_REPORT_ONLY;
+      const local = proxy(new NextRequest("http://localhost:3000/"));
+      expect(local.headers.get("content-security-policy")).toContain("script-src");
+      expect(local.headers.get("content-security-policy-report-only")).toBeNull();
     });
 
     it("never puts the nonce header on the response itself", () => {
