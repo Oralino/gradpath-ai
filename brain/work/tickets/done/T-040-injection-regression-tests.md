@@ -4,8 +4,8 @@ Ticket for locking in the results of the 2026-12-01 injection audit with tests. 
 [SECURITY.md](../../../engineering/SECURITY.md).
 
 - **Type:** change
-- **Status:** in progress
-- **Opened:** 2026-12-01 · **Closed:**
+- **Status:** done
+- **Opened:** 2026-12-01 · **Closed:** 2026-12-01
 - **GitHub Issue:** none
 
 ## Summary
@@ -33,11 +33,12 @@ DOCX entity case, so a later change could reopen them unnoticed.
 
 ## Changes
 - Branch: `test/t-040-injection-regression-tests`
-- PR:
+- PR: [#31](https://github.com/Oralino/gradpath-ai/pull/31)
 - Files touched: `frontend/components/injectionFixtures.ts` (new: payloads, `expectNoInjection`),
   `frontend/components/ProfileForm.test.tsx`, `frontend/components/ResumeImport.test.tsx`,
   `backend/tests/test_resume_extract.py`; `brain/engineering/SECURITY.md` (XSS and upload rows).
 - Commits (hash, message):
+  - `518fca6` test: pin HTML injection and DOCX entity defences (T-040)
 
 ## Verification
 - New tests pass: saved profile with payloads; resume import with payloads in the profile and the
