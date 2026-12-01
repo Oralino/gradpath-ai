@@ -5,6 +5,7 @@ Non-trivial work gets a ticket in `tickets/open/` (moved to `tickets/in-progress
 Milestones follow the spec's order, adjusted to the owner's decisions (`../product/REQUIREMENTS.md`).
 
 ## Current
+- [ ] [T-038](tickets/in-progress/T-038-dynamic-profile-rows.md): Projects and Experience follow the resume (no fixed count of 6); profile size cap 12,000 -> 20,000 (owner, 2026-12-01).
 - [x] [T-037](tickets/done/T-037-security-audit-hardening.md): security audit hardening (DOCX streaming size check, log hygiene, hidden-route inventory, fail-safe enforcing CSP default, `.gitignore`, Dockerfile comment, and `SECURITY.md` refresh).
 - [x] [T-036](tickets/done/T-036-cross-spawn-cve.md): update `cross-spawn` (`7.0.6` -> `7.1.2`) in `frontend/package-lock.json` for Dependabot alert #1 (`GHSA-ghv9-86vm-4v8m` / `CVE-2026-137199`).
 - [x] [T-035](tickets/done/T-035-t034-followups.md): T-034 follow-ups (reject padded GitHub OAuth settings at startup, disable Ask/Job/Plan form controls when not set up, and update README/CLAUDE mode wording).

@@ -318,7 +318,7 @@ def open_retrieval(settings: Settings) -> RetrievalService | None:
     return get_retrieval_service(settings)
 
 
-MAX_BODY_BYTES = 256 * 1024  # largest real body: ~12k profile + 20k posting, JSON-escaped
+MAX_BODY_BYTES = 256 * 1024  # largest real body: ~20k profile + 20k posting, JSON-escaped
 UPLOAD_BODY_BYTES = MAX_UPLOAD_BYTES + 64_000  # 2 MB resume upload + multipart framing
 UPLOAD_PATH = "/api/profile/extract-text"
 TOO_LARGE = b'{"detail":"The request is too large.","code":"too_large"}'
