@@ -1,7 +1,7 @@
 # T-034: remove demo mode and the recorded examples
 - **Type:** change
-- **Status:** in progress
-- **Opened:** 2026-12-01 · **Closed:**
+- **Status:** done
+- **Opened:** 2026-12-01 · **Closed:** 2026-12-01
 - **GitHub Issue:** none
 
 ## Summary
@@ -38,7 +38,7 @@ Anthropic key or a local model (live), or the server has its keys (local).
 
 ## Changes
 - Branch: `feat/t-034-remove-demo-mode`
-- PR:
+- PR: [#24](https://github.com/Oralino/gradpath-ai/pull/24)
 - Files touched: backend `config.py`, `api/main.py`, `api/deps.py`, `api/live.py`, `api/auth.py`,
   `api/search.py`, comments in five more modules; deleted `api/demo.py`, `gradpath/demo/`,
   `demo_runs/`; tests (new `test_no_settings.py`, `test_mode_guard.py`; deleted `test_demo*.py`);
@@ -46,6 +46,9 @@ Anthropic key or a local model (live), or the server has its keys (local).
   `.dockerignore`, `.github/workflows/ci.yml`, `.env.example`; README, CLAUDE.md, REQUIREMENTS,
   ARCHITECTURE, SECURITY, WALKTHROUGH, MILESTONES, DESIGN.md.
 - Commits (hash, message):
+  - `6492a09` feat: remove demo mode and recorded examples; default to live mode that starts with nothing set up (T-034)
+  - `3d1426f` docs: describe live-by-default modes and the removal of demo mode (T-034)
+  - `50f9ebe` test: clear LLM_PROVIDER before the live start check so CI's fake provider can't refuse it (T-034)
 
 ## Verification
 - Backend: 1018 passed with `APP_MODE=local` and with `APP_MODE=live` in the environment; ruff
