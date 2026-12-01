@@ -189,6 +189,61 @@ describe("errors follow edits", () => {
   });
 });
 
+describe("collapsible sections (T-033)", () => {
+  const detailsOf = (text: string) => screen.getByText(text).closest("details") as HTMLDetailsElement;
+  const section = (id: string) => document.getElementById(id) as HTMLDetailsElement;
+
+  test("sections start open; rows of a loaded profile start collapsed and show their name", async () => {
+    await renderForm();
+    click("Load sample profile");
+    expect(section("section-education").open).toBe(true);
+    expect(detailsOf("Projects (2 of 6)").open).toBe(true);
+    const row = detailsOf("Project 1");
+    expect(row.open).toBe(false);
+    expect(row.querySelector("summary")?.textContent).toBe(`Project 1 · ${SAMPLE_PROFILE.projects[0].name}`);
+    // The row title is inside the summary, not a fieldset legend on the border.
+    expect(document.querySelector("legend")).toBeNull();
+  });
+
+  test("Collapse all and Expand all toggle every section and row", async () => {
+    await renderForm();
+    click("Load sample profile");
+    click("Collapse all");
+    expect([...document.querySelectorAll("details")].filter((d) => d.closest("form")).every((d) => !d.open)).toBe(true);
+    click("Expand all");
+    expect([...document.querySelectorAll("form details")].every((d) => (d as HTMLDetailsElement).open)).toBe(true);
+  });
+
+  test("a failed save opens the collapsed section and row that hold the error", async () => {
+    await renderForm();
+    click("Load sample profile");
+    click("Collapse all");
+    // Empty the first project's description through its (hidden) field.
+    fireEvent.change(screen.getAllByLabelText("Description")[0], { target: { value: "" } });
+    click("Save profile");
+    expect(screen.getByRole("alert").textContent).toMatch(/Project 1: description is required/);
+    expect(detailsOf("Projects (2 of 6)").open).toBe(true);
+    expect(detailsOf("Project 1").open).toBe(true);
+    expect(section("section-skills").open).toBe(false);
+  });
+
+  test("an error link opens a section collapsed after the save and focuses the field", async () => {
+    await renderForm();
+    click("Start from blank");
+    type("Timeline in weeks", "99");
+    click("Save profile");
+    const study = section("section-study");
+    act(() => {
+      study.open = false;
+      study.dispatchEvent(new Event("toggle"));
+    });
+    expect(study.open).toBe(false);
+    fireEvent.click(within(screen.getByRole("alert")).getByRole("link"));
+    expect(study.open).toBe(true);
+    await waitFor(() => expect(document.activeElement?.id).toBe("timeline-weeks"));
+  });
+});
+
 describe("focus", () => {
   test("a new row takes focus on its first input; Clear moves focus to the empty state", async () => {
     saveProfile(SAMPLE_PROFILE);

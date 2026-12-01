@@ -145,6 +145,7 @@ Global header includes:
 - Stored entirely client-side in browser `localStorage`.
 - "Fill from a resume" disclosure: Upload a PDF/DOCX resume (primary, up to 2 MB) or paste resume text (fallback) for structured profile extraction using the active provider (Claude, Ollama, or llama.cpp via browser relay). Replaces empty fields or confirms before overwriting.
 - Structured profile editor: Education (multi-line textarea, up to 500 chars, one degree/program per line), Skills, Coursework, Projects, Experience, Study availability. Sample profile loader and destructive "Clear profile" dialog.
+- Collapsible sections (T-033): each section is a native `<details>` whose `<summary>` (`text-label`, top `border-rule` divider) is its title; "Expand all" / "Collapse all" text buttons sit above them. Sections start open. Project and Experience rows are nested `<details>` cards (`border-rule bg-sunken p-3`) whose summary reads `"Project 2 · {name}"` / `"Experience 1 · {role}, {organisation}"` (detail in `text-ink-muted`); a loaded, sample or imported profile's rows start collapsed, a new row starts open. Row titles never use a fieldset `<legend>` (it draws on the box's border). A failed save or an error-summary link opens the section and row that hold the field.
 
 ### Screen 5: Search Sources (`/search`)
 - Query input with 2 searches/minute rate-limit indicators.

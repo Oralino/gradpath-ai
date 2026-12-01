@@ -1,6 +1,9 @@
 # DONE.md
 Finished work and releases, newest first; closed tickets are linked here. Open work is in `TASKS.md`.
 
+## 2026-12-01
+- [T-033 Profile row titles and collapsible sections](tickets/done/T-033-profile-collapsible-sections.md): row titles moved from a fieldset legend (drawn on the border) into a `<summary>` inside the box; every profile section and Project/Experience row is collapsible, with Expand all / Collapse all, and errors open the section that holds them. Merged in [#23](https://github.com/Oralino/gradpath-ai/pull/23).
+
 ## 2026-11-30
 - [T-032 PDF/DOCX resume upload & extraction](tickets/done/T-032-resume-upload-and-extraction.md): Added memory-only `POST /api/profile/extract-text` (2 MB cap, magic bytes, DOCX zip-bomb defense, 10-page PDF limit, `limits.EXTRACT` concurrency cap), multi-line Education (up to 500 chars), required `ExtractedProfile` schema fields, and verbatim multi-line Projects/Experience bullet extraction (`scrub_multiline()`). Tests: 1041 backend passed, 479 frontend passed.
 - [T-031 Local models in resume import](tickets/done/T-031-resume-local-providers.md): Extended `/api/relay/runs` (`kind="resume"`) and `ResumeImport.tsx` so Profile supports Claude, Ollama, and llama.cpp, plus updated `SignInNotice` copy.
