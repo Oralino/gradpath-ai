@@ -401,8 +401,9 @@ fixing. What changed, and the story behind each (good "tell me about a bug" answ
   gets a revision.
 - **Input limits in one place:** `WorkflowInput` validates the job description (50–20,000
   characters), up to 10 corrections of 500 characters, and the profile (each field bounded, plus
-  12,000 characters in total, because the per-field maximums added up to ~30K tokens: too much
-  for free tiers).
+  a total cap, because the per-field maximums added up to ~30K tokens: too much for free tiers).
+  The total was 12,000 characters; T-038 raised it to 20,000 (~5K tokens) and dropped the fixed
+  6-entry cap on projects and roles, so the total is now the only bound on how many there are.
 - **Gotcha we hit:** the first step formula (6 + 2 per revision) was one short; measuring showed
   LangGraph counts the input step too, so it is 7 + 2 per revision (+2 spare). A test now runs the
   worst case at the exact limit and checks one step fewer fails, so the formula can't drift.
@@ -779,8 +780,9 @@ fixing. What changed, and the story behind each (good "tell me about a bug" answ
   profile store (needs auth, a database and a privacy policy for little gain in a demo). Trade-off:
   the profile doesn't follow the visitor to another browser.
 - **Decision: validate exactly like the backend.** `validateProfile` mirrors `workflows/schemas.py`:
-  1-200 / 1-1,200 characters, 50 skills, 30 courses, 6 projects (15 technologies), 6 roles, whole
-  hours 1-80 and weeks 1-52, and the 12,000-character total measured the way Pydantic does (compact
+  1-200 / 1-1,200 characters, 50 skills, 30 courses, any number of projects (15 technologies each)
+  and roles, whole hours 1-80 and weeks 1-52, and the 20,000-character total measured the way
+  Pydantic does (compact
   JSON including the null `profile_id`, `note` and `name`). A mismatch either way is a bug: too loose
   gives the visitor a 422 later, too strict blocks valid input.
 - **Gotchas:** lengths count code points (`lib/charCount.ts`) because Python's `len()` does; JS
@@ -798,8 +800,13 @@ fixing. What changed, and the story behind each (good "tell me about a bug" answ
   browser.
 - **Decision: a loose model schema, strict code.** The model returns plain strings and lists, with
   no limits. `to_profile` trims, scrubs contact details, cuts to the field limits, removes
-  duplicate skills, caps counts and fits the 12,000-character total. It writes a note for anything
-  it dropped. Rejected: asking the model for a strict `UserProfile`. One over-long field would fail
+  duplicate skills, caps list counts and fits the 20,000-character total. It writes a note for
+  anything it dropped. Every project and role the resume lists is kept (T-038); only the size
+  limit can drop some, and only after shortening descriptions and trimming courses and skills.
+- **Decision: no fixed count of projects or roles (T-038).** It used to be 6 each, which silently
+  dropped real work from longer resumes. Rejected: a hidden higher ceiling (still an arbitrary
+  number, and the size cap already bounds the prompt). The form heading shows a plain count,
+  "Projects (8)"; "8 of 8" would repeat itself. Rejected: asking the model for a strict `UserProfile`. One over-long field would fail
   validation and waste the call, and limits are easier to test in code.
 - **Decision: privacy in layers.**
   - The call runs with tracing forced off. A test proves no run is recorded, even through the

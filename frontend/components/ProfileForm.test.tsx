@@ -37,8 +37,8 @@ describe("empty state", () => {
     click("Load sample profile");
     expect((screen.getByLabelText("Education") as HTMLInputElement).value).toBe(SAMPLE_PROFILE.education);
     expect(screen.getByText("Sample (fictional)")).toBeTruthy();
-    expect(screen.getByText("Projects (2 of 6)")).toBeTruthy();
-    expect(screen.getByText("Experience (1 of 6)")).toBeTruthy();
+    expect(screen.getByText("Projects (2)")).toBeTruthy();
+    expect(screen.getByText("Experience (1)")).toBeTruthy();
     type("Education", "Changed");
     expect(screen.queryByText("Sample (fictional)")).toBeNull();
   });
@@ -46,8 +46,8 @@ describe("empty state", () => {
   test("start from blank shows an empty form", async () => {
     await renderForm();
     click("Start from blank");
-    expect(screen.getByText("Projects (0 of 6)")).toBeTruthy();
-    expect(screen.getByText(/\/ 12,000/)).toBeTruthy();
+    expect(screen.getByText("Projects (0)")).toBeTruthy();
+    expect(screen.getByText(/\/ 20,000/)).toBeTruthy();
   });
 });
 
@@ -115,15 +115,14 @@ describe("saving", () => {
 });
 
 describe("repeated groups", () => {
-  test("add and remove projects with the count; Add is hidden at 6", async () => {
+  test("add and remove projects with the count; Add stays past 6 (no count limit)", async () => {
     await renderForm();
     click("Start from blank");
-    for (let i = 0; i < 6; i++) click("+ Add project");
-    expect(screen.getByText("Projects (6 of 6)")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "+ Add project" })).toBeNull();
-    click("Remove Project 6");
-    expect(screen.getByText("Projects (5 of 6)")).toBeTruthy();
+    for (let i = 0; i < 8; i++) click("+ Add project");
+    expect(screen.getByText("Projects (8)")).toBeTruthy();
     expect(screen.getByRole("button", { name: "+ Add project" })).toBeTruthy();
+    click("Remove Project 8");
+    expect(screen.getByText("Projects (7)")).toBeTruthy();
     expect(screen.getByRole("group", { name: "Project 2" })).toBeTruthy();
   });
 
@@ -131,9 +130,9 @@ describe("repeated groups", () => {
     await renderForm();
     click("Start from blank");
     click("+ Add experience");
-    expect(screen.getByText("Experience (1 of 6)")).toBeTruthy();
+    expect(screen.getByText("Experience (1)")).toBeTruthy();
     click("Remove Experience 1");
-    expect(screen.getByText("Experience (0 of 6)")).toBeTruthy();
+    expect(screen.getByText("Experience (0)")).toBeTruthy();
   });
 });
 
@@ -197,7 +196,7 @@ describe("collapsible sections (T-033)", () => {
     await renderForm();
     click("Load sample profile");
     expect(section("section-education").open).toBe(true);
-    expect(detailsOf("Projects (2 of 6)").open).toBe(true);
+    expect(detailsOf("Projects (2)").open).toBe(true);
     const row = detailsOf("Project 1");
     expect(row.open).toBe(false);
     expect(row.querySelector("summary")?.textContent).toBe(`Project 1 · ${SAMPLE_PROFILE.projects[0].name}`);
@@ -222,7 +221,7 @@ describe("collapsible sections (T-033)", () => {
     fireEvent.change(screen.getAllByLabelText("Description")[0], { target: { value: "" } });
     click("Save profile");
     expect(screen.getByRole("alert").textContent).toMatch(/Project 1: description is required/);
-    expect(detailsOf("Projects (2 of 6)").open).toBe(true);
+    expect(detailsOf("Projects (2)").open).toBe(true);
     expect(detailsOf("Project 1").open).toBe(true);
     expect(section("section-skills").open).toBe(false);
   });

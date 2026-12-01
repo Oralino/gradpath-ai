@@ -29,7 +29,9 @@ EducationText = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)
 ]
 LongText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1200)]
-MAX_PROFILE_CHARS = 12_000  # about 3K tokens; the sample profile is ~1.6K characters
+# About 5K tokens; the sample profile is ~1.6K characters. It is also the only bound on how many
+# projects and roles a profile holds (T-038): the count follows the visitor's resume.
+MAX_PROFILE_CHARS = 20_000
 MAX_JOB_DESCRIPTION_CHARS = 20_000  # same cap as POST /api/jobs/analyze
 MAX_MODEL_TEXT_CHARS = 1000
 
@@ -77,8 +79,8 @@ class UserProfile(BaseModel):
     education: EducationText | None = None
     skills: list[ShortText] = Field(default_factory=list, max_length=50)
     coursework: list[ShortText] = Field(default_factory=list, max_length=30)
-    projects: list[ProjectEntry] = Field(default_factory=list, max_length=6)
-    experience: list[ExperienceEntry] = Field(default_factory=list, max_length=6)
+    projects: list[ProjectEntry] = Field(default_factory=list)  # bounded by MAX_PROFILE_CHARS
+    experience: list[ExperienceEntry] = Field(default_factory=list)  # bounded by MAX_PROFILE_CHARS
     weekly_hours: int | None = Field(default=None, ge=1, le=80)
     timeline_weeks: int | None = Field(default=None, ge=1, le=52)
 

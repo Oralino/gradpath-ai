@@ -136,16 +136,16 @@ def test_an_empty_extraction_says_nothing_was_found():
     assert result.notes == ["No profile details were found in this text."]
 
 
-def test_skills_and_coursework_alone_are_cut_to_the_size_limit():
-    # 50 skills + 30 courses of ~190 characters is ~16,000: over the limit with no rows to drop.
+def test_the_most_skills_and_coursework_fit_the_size_limit_untouched():
+    # 50 skills + 30 courses of ~190 characters is ~16,000: under the 20,000 limit (T-038).
     result = to_profile(
         make_extracted(
             skills=[f"{'s' * 190} {i}" for i in range(50)],
             coursework=[f"{'c' * 190} {i}" for i in range(30)],
         )
     )
-    assert len(result.profile.model_dump_json()) <= MAX_PROFILE_CHARS
-    assert any("courses to fit the size limit" in n for n in result.notes)
+    assert (len(result.profile.skills), len(result.profile.coursework)) == (50, 30)
+    assert result.notes == []
 
 
 def test_long_fields_are_cut_to_the_api_limits():
@@ -162,7 +162,7 @@ def test_long_fields_are_cut_to_the_api_limits():
     assert len(p.experience[0].description) == 1200
 
 
-def test_counts_are_capped_with_notes():
+def test_list_counts_are_capped_with_notes_but_projects_and_roles_are_not():
     result = to_profile(
         make_extracted(
             skills=[f"skill {i}" for i in range(70)],
@@ -177,17 +177,33 @@ def test_counts_are_capped_with_notes():
         )
     )
     p = result.profile
-    assert (len(p.skills), len(p.coursework), len(p.projects), len(p.experience)) == (50, 30, 6, 6)
+    assert (len(p.skills), len(p.coursework), len(p.projects), len(p.experience)) == (50, 30, 9, 8)
     assert all(len(x.technologies) == 15 for x in p.projects)
     assert "Kept the first 50 skills of 70." in result.notes
-    assert "Kept the first 6 projects of 9." in result.notes
+    assert not any("projects of" in n or "roles of" in n for n in result.notes)
+
+
+def test_a_resume_with_many_projects_and_roles_keeps_every_one_in_full():
+    # T-038: ten projects and eight roles with full bullets fit the size limit with nothing cut.
+    bullets = "\n".join(f"Bullet {j}: built and shipped feature {j} end to end." for j in range(8))
+    result = to_profile(
+        make_extracted(
+            projects=[make_project(name=f"Project {i}", description=bullets) for i in range(10)],
+            experience=[make_experience(role=f"Role {i}", description=bullets) for i in range(8)],
+        )
+    )
+    p = result.profile
+    assert [x.name for x in p.projects] == [f"Project {i}" for i in range(10)]
+    assert [x.role for x in p.experience] == [f"Role {i}" for i in range(8)]
+    assert all(x.description == bullets for x in [*p.projects, *p.experience])
+    assert result.notes == []
 
 
 def test_whole_profile_is_kept_under_the_size_limit():
     big = make_extracted(
         skills=[f"{'s' * 150} {i}" for i in range(50)],
-        projects=[make_project(name=f"p{i}", description="d" * 1200) for i in range(6)],
-        experience=[make_experience(role=f"r{i}", description="d" * 1200) for i in range(6)],
+        projects=[make_project(name=f"p{i}", description="d" * 1200) for i in range(10)],
+        experience=[make_experience(role=f"r{i}", description="d" * 1200) for i in range(10)],
     )
     result = to_profile(big)  # would raise if the UserProfile validator rejected the size
     assert len(result.profile.model_dump_json()) <= MAX_PROFILE_CHARS
@@ -308,14 +324,16 @@ def test_scrub_stays_fast_on_a_long_unbroken_run():
 
 
 def test_size_limit_trims_lists_before_dropping_projects():
+    # ~16,000 of skills and courses + 12 projects: over 20,000 even with descriptions shortened.
     result = to_profile(
         make_extracted(
             skills=[f"{'s' * 190} {i}" for i in range(50)],
             coursework=[f"{'c' * 190} {i}" for i in range(30)],
-            projects=[make_project(name="Keep me", description="d" * 300)],
+            projects=[make_project(name=f"Keep {i}", description="d" * 1200) for i in range(12)],
         )
     )
-    assert [p.name for p in result.profile.projects] == ["Keep me"]
+    assert [p.name for p in result.profile.projects] == [f"Keep {i}" for i in range(12)]
+    assert any("courses to fit the size limit" in n for n in result.notes)
     assert len(result.profile.model_dump_json()) <= MAX_PROFILE_CHARS
 
 
