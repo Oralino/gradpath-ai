@@ -5,6 +5,7 @@ Non-trivial work gets a ticket in `tickets/open/` (moved to `tickets/in-progress
 Milestones follow the spec's order, adjusted to the owner's decisions (`../product/REQUIREMENTS.md`).
 
 ## Current
+- [x] [T-040](tickets/done/T-040-injection-regression-tests.md): regression tests for HTML injection (profile, resume import) and DOCX XML entities (owner, 2026-12-01).
 - [x] [T-039](tickets/done/T-039-dev-server-csp.md): no CSP on the local `next dev` server (production keeps enforcing; owner, 2026-12-01).
 - [x] [T-038](tickets/done/T-038-dynamic-profile-rows.md): Projects and Experience follow the resume (no fixed count of 6); profile size cap 12,000 -> 20,000 (owner, 2026-12-01).
 - [x] [T-037](tickets/done/T-037-security-audit-hardening.md): security audit hardening (DOCX streaming size check, log hygiene, hidden-route inventory, fail-safe enforcing CSP default, `.gitignore`, Dockerfile comment, and `SECURITY.md` refresh).

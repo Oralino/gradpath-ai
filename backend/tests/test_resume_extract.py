@@ -408,3 +408,44 @@ def test_missing_or_invalid_multipart_returns_422(local_client):
     )
     assert wrong_field.status_code == 422
     assert plain(wrong_field.json()) == {"detail": profile.MISSING_FILE}
+
+
+# --- injection (T-040) -------------------------------------------------------------------------
+
+HTML_PAYLOAD = '<script>alert(1)</script> <img src=x onerror="alert(2)">'
+
+
+def make_docx_with_external_entity(target_uri: str) -> bytes:
+    """A DOCX whose document.xml declares an external entity (XXE) and uses it in the text."""
+    base = make_docx([*SAMPLE_LINES, f"{HTML_PAYLOAD} MARKER &xxe;"])
+    src = zipfile.ZipFile(io.BytesIO(base))
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zf:
+        for item in src.infolist():
+            data = src.read(item.filename)
+            if item.filename == "word/document.xml":
+                text = data.decode("utf-8")
+                declaration, rest = text.split("?>", 1)
+                doctype = f'<!DOCTYPE w:document [<!ENTITY xxe SYSTEM "{target_uri}">]>'
+                text = (
+                    declaration + "?>" + doctype + rest.replace("MARKER &amp;xxe;", "MARKER &xxe;")
+                )
+                assert "<!DOCTYPE" in text and "MARKER &xxe;" in text
+                data = text.encode("utf-8")
+            zf.writestr(item, data)
+    return out.getvalue()
+
+
+def test_docx_external_entities_are_not_resolved(local_client, tmp_path):
+    """A resume can't read files on the server through an XML entity (python-docx parses with
+    resolve_entities=False), and HTML in a resume stays plain text for the form to show."""
+    secret = tmp_path / "server_secret.txt"
+    secret.write_text("CANARY-SERVER-FILE-123", encoding="utf-8")
+    resp = upload(local_client, make_docx_with_external_entity(secret.as_uri()), "resume.docx")
+    if resp.status_code == 200:
+        text = resp.json()["text"]
+        assert "CANARY-SERVER-FILE-123" not in text
+        assert HTML_PAYLOAD in text  # kept literally; the frontend only ever shows it as text
+    else:  # refusing the file is also safe, as long as the reply doesn't leak the file either
+        assert resp.status_code == 422
+        assert "CANARY-SERVER-FILE-123" not in resp.text

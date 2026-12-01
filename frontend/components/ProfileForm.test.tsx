@@ -1,3 +1,4 @@
+import { ALL_PAYLOADS, PAYLOADS, expectNoInjection } from "@/components/injectionFixtures";
 import { inLocal } from "@/components/serverFixtures";
 import { afterEach, beforeAll, describe, expect, test } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -111,6 +112,26 @@ describe("saving", () => {
     type("Education", "e".repeat(501));
     click("Save profile");
     expect(screen.getByRole("alert").textContent).toMatch(/Education is over the 500 character limit/);
+  });
+});
+
+describe("HTML injection (T-040)", () => {
+  test("a saved profile full of HTML and script payloads renders only as text", async () => {
+    saveProfile({
+      education: `${PAYLOADS[0]}\n${PAYLOADS[1]}`,
+      skills: [PAYLOADS[0], PAYLOADS[2], "javascript:window.__xss=6"],
+      coursework: [PAYLOADS[3]],
+      projects: [{ name: PAYLOADS[2], description: ALL_PAYLOADS, technologies: [PAYLOADS[0], PAYLOADS[1]] }],
+      experience: [{ role: PAYLOADS[3], organisation: PAYLOADS[1], description: ALL_PAYLOADS }],
+    });
+    await renderForm();
+    document.querySelectorAll("details").forEach((d) => (d.open = true));
+    expectNoInjection();
+    // The payloads are still there, as literal text in the fields and the row titles.
+    expect((screen.getByLabelText("Education") as HTMLTextAreaElement).value).toContain("<script>");
+    expect(screen.getAllByText(PAYLOADS[2], { exact: false }).length).toBeGreaterThan(0);
+    const descriptions = screen.getAllByLabelText("Description") as HTMLTextAreaElement[];
+    expect(descriptions.map((d) => d.value)).toEqual([ALL_PAYLOADS, ALL_PAYLOADS]);
   });
 });
 
