@@ -67,7 +67,6 @@ function status(over: Partial<RelayRunStatus> = {}): RelayRunStatus {
 // POST /api/relay/runs starts a run; GET /api/relay/runs/run-1 checks in; DELETE stops it.
 function relayServer(poll: () => RelayRunStatus) {
   return routeFetch({
-    "/api/demo": () => json(200, []),
     "/api/relay/runs": () => json(202, { run_id: RUN }),
     [`/api/relay/runs/${RUN}`]: (init) =>
       init.method === "DELETE" ? new Response(null, { status: 204 }) : json(200, poll()),
@@ -175,7 +174,7 @@ describe("local mode without a confirmed model", () => {
   beforeEach(() => resetProviderForTests());
 
   test("a text button opens the dialog without the sign-in row, and Ask still uses the server's model", async () => {
-    const fn = routeFetch({ "/api/demo": () => json(200, []), "/api/assist": () => json(200, ASK) });
+    const fn = routeFetch({ "/api/assist": () => json(200, ASK) });
     render(inMode(<Assistant />, { mode: "local" }));
     fireEvent.click(screen.getByRole("button", { name: "Use a model on this computer" }));
     expect(screen.getByRole("radio", { name: /This server's model \(local mode\)/ })).toBeTruthy();
@@ -299,7 +298,7 @@ describe("the rest of the picker", () => {
 
   test("the key stays when a local model is chosen (decision 18); Claude is the route again after switching back", async () => {
     setKey("sk-ant-abc");
-    const fn = routeFetch({ "/api/demo": () => json(200, []), "/api/jobs/analyze": () => json(200, JOB) });
+    const fn = routeFetch({ "/api/jobs/analyze": () => json(200, JOB) });
     live(<JobAnalysisView />);
     expect(screen.getAllByText(/Using Ollama/).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: "Change" }));
@@ -315,7 +314,7 @@ describe("the rest of the picker", () => {
 
   test("Profile: live mode with no active provider shows Set up live mode offering Claude, Ollama, and llama.cpp", () => {
     resetProviderForTests();
-    routeFetch({ "/api/demo": () => json(200, []) });
+    routeFetch({});
     live(<ProfileForm />);
     document.querySelector("details")!.open = true;
     expect(screen.queryByRole("button", { name: "Extract profile" })).toBeNull();
@@ -384,7 +383,6 @@ describe("the rest of the picker", () => {
 
   test("Profile: uploading a DOCX with Ollama extracts text via /api/profile/extract-text then runs relay kind resume", async () => {
     const fn = routeFetch({
-      "/api/demo": () => json(200, []),
       "/api/profile/extract-text": () => json(200, { text: RESUME_TEXT, truncated: false, pages: null }),
       "/api/relay/runs": () => json(202, { run_id: RUN }),
       [`/api/relay/runs/${RUN}`]: (init) =>
@@ -414,7 +412,6 @@ describe("the rest of the picker", () => {
     setKey("sk-ant-abc");
     confirmClaude();
     const fn = routeFetch({
-      "/api/demo": () => json(200, []),
       "/api/profile/from-resume": () => json(200, RESUME_IMPORTED),
     });
     live(<ProfileForm />);

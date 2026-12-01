@@ -1,7 +1,8 @@
 """A small summary of the built index (`knowledge_base/index_info.json`), committed with the repo.
 
 Written by `ingest.py` every time the index is rebuilt; read by the API lifespan in every mode, so
-demo mode can say "Sources as of {date}" without opening Qdrant (T-018 step 3, DESIGN.md footer).
+the site can say "Sources as of {date}" even when the knowledge base is closed (T-018 step 3,
+DESIGN.md footer).
 """
 
 import json

@@ -104,17 +104,7 @@ export function QuestionIcon({ size = 14 }: IconProps) {
   );
 }
 
-// The clock glyph: "recorded, never live" (DESIGN.md, Demo and live modes). One meaning only.
-export function ClockIcon({ size = 14 }: IconProps) {
-  return (
-    <Svg size={size}>
-      <circle cx="8" cy="8" r="5.5" />
-      <path d="M8 4.8V8l2.2 1.4" />
-    </Svg>
-  );
-}
-
-// The key glyph: "a visitor key is held in this tab" (DESIGN.md, Demo and live modes).
+// The key glyph: "a visitor key is held in this tab" (DESIGN.md, Local and live modes).
 export function KeyIcon({ size = 14 }: IconProps) {
   return (
     <Svg size={size}>

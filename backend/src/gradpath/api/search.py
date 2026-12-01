@@ -2,8 +2,8 @@
 
 Open in every mode, because it never calls a model: it is what a visitor without a key can run
 live. It needs retrieval (the owner's Voyage key and Qdrant), so it answers 503 when the server
-started without it (demo mode with no Voyage key). The query is never logged. Concurrency is
-capped (`limits.SEARCH`); per-IP limits come with T-018 step 7.
+started without it (live mode with no Voyage key or Qdrant server, T-034). The query is never
+logged. Concurrency is capped (`limits.SEARCH`); per-IP limits come with T-018 step 7.
 """
 
 from typing import Annotated
@@ -19,7 +19,7 @@ from gradpath.retrieval import RetrievalService
 
 router = APIRouter(prefix="/api", tags=["search"])
 
-SEARCH_OFF = "Source search is off on this server. Browse the recorded examples instead."
+SEARCH_OFF = "Source search is off on this server."
 
 
 class SearchRequest(BaseModel):
@@ -29,8 +29,9 @@ class SearchRequest(BaseModel):
 
 
 def get_search_retrieval(request: Request) -> RetrievalService:
-    """The shared retrieval service, or 503 when this server runs without one or public search is
-    switched off (SEARCH_ENABLED=false; live mode keeps retrieval for its model routes)."""
+    """The shared retrieval service, or 503 when this server runs without one (live mode with no
+    Voyage key or Qdrant server) or public search is switched off (SEARCH_ENABLED=false, which
+    leaves retrieval open for the model routes)."""
     retrieval = getattr(request.app.state, "retrieval", None)
     if retrieval is None or not get_settings().search_enabled:
         raise HTTPException(status_code=503, detail=SEARCH_OFF)

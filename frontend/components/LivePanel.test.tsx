@@ -4,7 +4,7 @@ import { JobAnalysisView } from "@/components/JobAnalysisView";
 import { PlanView } from "@/components/PlanView";
 import { ProfileForm } from "@/components/ProfileForm";
 import { SignInNotice } from "@/components/SignInNotice";
-import { inMode, json, routeFetch } from "@/components/serverFixtures";
+import { inMode, json, LIVE_NOT_SET_UP, routeFetch } from "@/components/serverFixtures";
 import { authHeaders, liveState, resetForTests, setKey, setSignIn } from "@/lib/liveSession";
 import { resetProviderForTests } from "@/lib/providerSession";
 import { RUN_STORAGE_KEY } from "@/lib/usePlanRun";
@@ -31,7 +31,7 @@ afterEach(() => {
 });
 
 function live(extra: Record<string, (init: RequestInit) => Response | Promise<Response>> = {}) {
-  return routeFetch({ "/api/demo": () => json(200, []), ...extra });
+  return routeFetch({ ...extra });
 }
 // The setup lives in a dialog opened by the "Set up live mode" row (T-029); renderJob opens it.
 const openSetup = () => fireEvent.click(screen.getByRole("button", { name: "Set up live mode" }));
@@ -88,7 +88,6 @@ describe("signed in", () => {
     expect(keyField().disabled).toBe(false);
     expect(keyField().autocomplete).toBe("off");
     expect(keyField().getAttribute("spellcheck")).toBe("false");
-    expect(screen.getByRole("link", { name: "Browse the examples instead" }).getAttribute("href")).toBe("#recorded-examples");
   });
 
   test("Show and Hide switch the field type and the accessible name", () => {
@@ -328,12 +327,12 @@ describe("SignInNotice", () => {
 
   test("does not ask /api/auth/me outside live mode", () => {
     const fn = live();
-    render(inMode(<SignInNotice />, { mode: "demo" }));
+    render(inMode(<SignInNotice />, { mode: "local" }));
     expect(fn.mock.calls.some(([url]) => url === "/api/auth/me")).toBe(false);
   });
 
   test.each([
-    ["too_new", "Your GitHub account is less than 30 days old, so it can't use live mode yet. You can still browse the recorded examples."],
+    ["too_new", "Your GitHub account is less than 30 days old, so it can't use live mode yet. You can still search the sources."],
     ["blocked", "This GitHub account can't use live mode on this site."],
     ["denied", "GitHub sign-in was cancelled. Nothing was saved."],
     ["failed", "GitHub sign-in didn't work. Try again in a minute."],
@@ -374,7 +373,7 @@ describe("SignInNotice", () => {
   test("?signin=ok on a server that isn't in live mode: the failed text", async () => {
     window.history.replaceState(null, "", "/?signin=ok");
     live();
-    render(inMode(<SignInNotice />, { mode: "demo" }));
+    render(inMode(<SignInNotice />, { mode: "local" }));
     expect(await screen.findByText(FAILED_TEXT)).toBeTruthy();
   });
 
@@ -413,7 +412,7 @@ describe("Plan and Profile", () => {
     expect(await screen.findByText("That run belongs to another key or has expired.")).toBeTruthy();
   });
 
-  test("Profile: the setup row sits inside Fill from a resume in live mode; demo shows a note", () => {
+  test("Profile: the setup row sits inside Fill from a resume in live mode; a live server without model features shows a note", () => {
     live();
     window.localStorage.clear();
     const view = render(inMode(<ProfileForm />, { mode: "live" }));
@@ -421,8 +420,8 @@ describe("Plan and Profile", () => {
     expect(screen.getByRole("button", { name: "Set up live mode" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Extract profile" })).toBeNull();
     view.unmount();
-    render(inMode(<ProfileForm />, { mode: "demo" }));
-    expect(screen.getByText(/Importing a resume needs a model, and this site runs in demo mode/)).toBeTruthy();
+    render(inMode(<ProfileForm />, LIVE_NOT_SET_UP));
+    expect(screen.getByText(/Importing a resume needs a model, and this server is not set up for model features yet/)).toBeTruthy();
     expect(screen.queryByText("Fill from a resume")).toBeNull();
   });
 });

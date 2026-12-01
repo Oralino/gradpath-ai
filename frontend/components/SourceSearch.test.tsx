@@ -62,7 +62,7 @@ function search(text: string) {
 describe("the form", () => {
   test("a role=search form, the hint per mode, and example questions that fill the field without sending", () => {
     const fn = routeFetch({});
-    const view = render(inMode(<SourceSearch />, { mode: "demo" }));
+    const view = render(inMode(<SourceSearch />, { mode: "live" }));
     expect(view.container.querySelector("form[role=search]")).toBeTruthy();
     expect(field().type).toBe("search");
     expect(screen.getByText(/3-500 characters · 2 searches a minute/)).toBeTruthy();
@@ -167,7 +167,7 @@ describe("limits and off", () => {
           ? json(200, found())
           : json(429, { detail: "Too many searches.", code: "search_rate_limited" }, { "Retry-After": "3" }),
     });
-    render(inMode(<SourceSearch />, { mode: "demo" }));
+    render(inMode(<SourceSearch />, { mode: "live" }));
     search("What is a multicolumn index?");
     await screen.findByRole("heading", { level: 2, name: /Passages for/ });
     search("another question");

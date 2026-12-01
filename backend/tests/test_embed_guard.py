@@ -12,7 +12,7 @@ from qdrant_client import QdrantClient
 
 from gradpath.api import main as main_module
 from gradpath.api import search as search_module
-from gradpath.api.main import BUDGET_DAILY, BUDGET_TOTAL, create_app, open_retrieval
+from gradpath.api.main import BUDGET_DAILY, BUDGET_TOTAL, create_app
 from gradpath.api.search import SEARCH_OFF
 from gradpath.config import Settings
 from gradpath.ingestion.embed import WindowFull
@@ -289,7 +289,7 @@ def test_documents_are_refused(client):
 # --- wiring and API ---------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize(("mode", "guarded"), [("local", False), ("demo", True), ("live", True)])
+@pytest.mark.parametrize(("mode", "guarded"), [("local", False), ("live", True)])
 def test_only_the_deployed_server_guards_embeddings(monkeypatch, mode, guarded):
     client = QdrantClient(":memory:")
     rebuild_index(client, "gradpath_kb", KB_DOCS, KeywordEmbeddings())
@@ -302,7 +302,7 @@ def test_only_the_deployed_server_guards_embeddings(monkeypatch, mode, guarded):
     assert (service.embeddings is plain) is (not guarded)
 
 
-@pytest.mark.parametrize("mode", ["demo", "live"])
+@pytest.mark.parametrize("mode", ["live"])
 def test_deployed_modes_refuse_a_local_qdrant_folder(mode):
     """The budget and cache need a Qdrant server: the local folder client isn't thread-safe, and
     the counters must not land in the index folder."""
@@ -311,7 +311,7 @@ def test_deployed_modes_refuse_a_local_qdrant_folder(mode):
 
 
 def api(retrieval, monkeypatch, **settings) -> TestClient:
-    s = Settings(_env_file=None, app_mode="demo", **settings)
+    s = Settings(_env_file=None, app_mode="live", **settings)
     monkeypatch.setattr(search_module, "get_settings", lambda: s)
     monkeypatch.setattr(main_module, "get_settings", lambda: s)
     app = create_app(use_lifespan=False)
@@ -325,11 +325,6 @@ def test_search_off_switch(kb_service, monkeypatch):
     assert resp.status_code == 503
     assert resp.json() == {"detail": SEARCH_OFF, "code": "search_off"}
     assert c.get("/api/health").json()["search_enabled"] is False
-
-
-def test_demo_does_not_open_retrieval_when_search_is_off():
-    s = Settings(_env_file=None, app_mode="demo", search_enabled=False, voyage_api_key="k")
-    assert open_retrieval(s) is None
 
 
 @pytest.mark.parametrize(

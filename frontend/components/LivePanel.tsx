@@ -448,13 +448,7 @@ export function LiveStoppedLine({ form }: { form: LiveForm }) {
 
 // The inline Claude panel, used where the picker dialog does not apply: Profile's resume import
 // (decision 16: a resume needs Claude). Same behaviour as before the picker.
-export function LivePanel({
-  firstLine,
-  examplesHref = "#recorded-examples",
-}: {
-  firstLine?: string | null;
-  examplesHref?: string;
-}) {
+export function LivePanel({ firstLine }: { firstLine?: string | null }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const signInRef = useRef<HTMLAnchorElement>(null);
   const keyRef = useRef<HTMLInputElement>(null);
@@ -489,9 +483,6 @@ export function LivePanel({
         >
           {checking ? "Checking..." : "Use live mode"}
         </button>
-        <a href={examplesHref} className={`${textButton} text-small`}>
-          No key? Browse the examples
-        </a>
       </div>
       <span role="status" className="sr-only">
         {form.announce}

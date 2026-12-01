@@ -45,6 +45,15 @@ describe("toApiError", () => {
     expect(error.message).toBe(detail);
   });
 
+  test("503 not-set-up codes keep the server's fixed text and their code", async () => {
+    for (const code of ["signin_unavailable", "retrieval_unavailable"]) {
+      const detail = `Fixed text for ${code}.`;
+      const error = await toApiError(jsonResponse(503, { detail, code }));
+      expect(error.code).toBe(code);
+      expect(error.message).toBe(detail);
+    }
+  });
+
   test("429 is rate limited", async () => {
     const error = await toApiError(jsonResponse(429, { detail: "Search is rate limited." }));
     expect(error.kind).toBe("rate_limited");
@@ -141,7 +150,7 @@ describe("error codes and Retry-After (T-018)", () => {
   });
 
   test("403 is forbidden; 404 and 413 show their fixed text", async () => {
-    expect((await toApiError(jsonResponse(403, { detail: "Demo.", code: "demo_mode" }))).kind).toBe(
+    expect((await toApiError(jsonResponse(403, { detail: "Cross-site.", code: "forbidden" }))).kind).toBe(
       "forbidden",
     );
     expect((await toApiError(jsonResponse(404, { detail: "Gone.", code: "run_not_found" }))).message).toBe(
@@ -213,8 +222,6 @@ describe("credentials go to model routes only (T-018)", () => {
 
   test.each([
     ["health", () => api.health()],
-    ["recordings", () => api.recordings()],
-    ["recording", () => api.recording("ask-1")],
     ["search", () => api.search("what is an index")],
     ["me", () => api.me()],
   ])("%s does not send the key", async (_name, call) => {

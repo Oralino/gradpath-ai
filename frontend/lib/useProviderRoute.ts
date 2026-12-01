@@ -5,6 +5,8 @@
 // components/ModeBadge.tsx so they agree. "claude": the existing routes with the visitor's key.
 // "relay": the visitor's own model through the browser relay (lib/useRelayRun.ts). "server": local
 // mode's own model. null: live mode, setup not finished (the screen shows the "Set up live mode" row).
+// `notSetUp` (T-034): live mode on a server with no model features (`modelsEnabled` false). Then
+// `liveMode` is false and no setup row, picker or submit row can work, so screens hide them.
 
 import { useLiveSession } from "@/lib/liveSession";
 import { useProviderSession } from "@/lib/providerSession";
@@ -17,6 +19,7 @@ export interface ProviderRoute {
   liveMode: boolean;
   localMode: boolean;
   needsSetup: boolean; // live mode and nothing ready yet
+  notSetUp: boolean; // live mode, but the server has no model features
 }
 
 export function useProviderRoute(): ProviderRoute {
@@ -24,7 +27,8 @@ export function useProviderRoute(): ProviderRoute {
   const session = useLiveSession();
   const provider = useProviderSession();
   const ready = info.status === "ready";
-  const liveMode = ready && info.mode === "live";
+  const notSetUp = ready && info.mode === "live" && !info.modelsEnabled;
+  const liveMode = ready && info.mode === "live" && info.modelsEnabled;
   const localMode = ready && info.mode === "local";
   const active = provider.active;
   const local = active !== null && active.choice !== "claude";
@@ -35,5 +39,5 @@ export function useProviderRoute(): ProviderRoute {
     if (local) route = "relay";
     else if (session.hasKey && (active === null || active.choice === "claude")) route = "claude";
   }
-  return { route, liveMode, localMode, needsSetup: liveMode && route === null };
+  return { route, liveMode, localMode, needsSetup: liveMode && route === null, notSetUp };
 }

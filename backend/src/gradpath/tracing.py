@@ -2,7 +2,7 @@
 
 Traces hold full prompts (retrieved text, job descriptions, later profiles), so tracing is:
 - off unless `LANGSMITH_TRACING=true` in settings AND `LANGSMITH_API_KEY` is set;
-- on only in local mode: always off on the deployed site (demo and live, visitor requests);
+- on only in local mode: always off on the deployed site (live, visitor requests);
 - off from the moment this module is imported (retrieval and providers import it), and set
   explicitly in code, which langsmith checks before its own environment variables; so
   `LANGSMITH_TRACING` / `LANGCHAIN_TRACING_V2` in the shell can't switch it on by themselves,
@@ -63,7 +63,7 @@ def decide(settings: Settings) -> TracingStatus:
     if not settings.langsmith_tracing:
         return TracingStatus(False, "LANGSMITH_TRACING is not true")
     if settings.app_mode != "local":
-        # Deployed (demo or live): visitor requests must never reach LangSmith.
+        # Deployed (live): visitor requests must never reach LangSmith.
         return TracingStatus(False, f"{settings.app_mode} mode never traces (deployed site)")
     key = settings.langsmith_api_key
     if key is None or not key.get_secret_value().strip():

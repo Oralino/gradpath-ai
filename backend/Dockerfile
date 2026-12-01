@@ -1,8 +1,9 @@
 # GradPath API image (T-020 step 2b): the FastAPI backend as Render runs it, and as CI builds and
-# smoke-tests it. Build from the repo root, because the API reads demo_runs/ and
-# knowledge_base/index_info.json from there:
+# smoke-tests it. Build from the repo root, because the API reads knowledge_base/index_info.json
+# from there:
 #   docker build -f backend/Dockerfile -t gradpath-api .
-#   docker run --rm -p 8000:8000 gradpath-api        # demo mode, no keys needed
+#   docker run --rm -p 8000:8000 gradpath-api        # live mode with nothing set up (T-034):
+#                                                    # starts, model features and search are off
 # Secrets never go into the image: the root .dockerignore sends only the files named there, and
 # keys reach the container as environment variables at run time (Render's dashboard, or -e/--env-file).
 # The image holds no index: the deployed API reads Qdrant Cloud through QDRANT_URL.
@@ -65,7 +66,6 @@ WORKDIR /app
 COPY --from=builder /app/backend/.venv /app/backend/.venv
 COPY --from=builder /app/backend/src /app/backend/src
 COPY --from=builder --chown=app:app /app/.cache /app/.cache
-COPY demo_runs /app/demo_runs
 COPY knowledge_base/index_info.json /app/knowledge_base/index_info.json
 # The only folder the API writes to (the route log, logs/routes.jsonl).
 RUN mkdir -p /app/logs && chown app:app /app/logs

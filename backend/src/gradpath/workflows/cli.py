@@ -76,7 +76,7 @@ def report(result: CareerPrepResult, seconds: float) -> str:
 
 def out_allowed(path: Path, profile: UserProfile) -> bool:
     """`--out` may write a real profile's results only under `private/` (gitignored); anywhere
-    else (e.g. `evaluation/results/`, `demo_runs/`, which are committed) needs a sample profile,
+    else (e.g. `evaluation/results/`, which is committed) needs a sample profile,
     whose id starts with "sample-"."""
     if (profile.profile_id or "").startswith("sample-"):
         return True

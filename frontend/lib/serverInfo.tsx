@@ -5,9 +5,10 @@ import { api } from "@/lib/api";
 import type { AppMode, Health } from "@/lib/types";
 
 // One GET /api/health per page load, shared by the header badge, the footer date and every screen
-// (T-018 step 9; DESIGN.md "Demo and live modes"). Until it answers, `status` is "loading" and
+// (T-018 step 9; DESIGN.md "Local and live modes"). Until it answers, `status` is "loading" and
 // screens show "Checking the server..."; if it never does, "error". An unknown `app_mode` is
-// treated as demo (fail closed): no form promises a model call the server won't make.
+// treated as live (fail closed): live always needs sign-in, so no form promises a model call the server
+// won't make. `signinEnabled` and `modelsEnabled` come from /api/health (T-034); missing means false.
 //
 // Cold start (T-028, DESIGN.md "Server waking up"): the free API host sleeps when idle and takes
 // about a minute to wake. If the check hasn't answered within WAKE_GRACE_MS, `waking` turns on
@@ -18,6 +19,8 @@ export interface ServerInfo {
   status: "loading" | "ready" | "error";
   mode: AppMode;
   searchEnabled: boolean;
+  signinEnabled: boolean;
+  modelsEnabled: boolean;
   sourcesAsOf: string | null;
 }
 
@@ -38,7 +41,7 @@ export const ATTEMPT_TIMEOUT_MS = 60_000;
 export const RETRY_PAUSE_MS = 3_000;
 export const WAKE_LIMIT_MS = 180_000;
 
-const LOADING: ServerInfo = { status: "loading", mode: "demo", searchEnabled: false, sourcesAsOf: null };
+const LOADING: ServerInfo = { status: "loading", mode: "live", searchEnabled: false, signinEnabled: false, modelsEnabled: false, sourcesAsOf: null };
 const FAILED: ServerInfo = { ...LOADING, status: "error" };
 
 const ServerInfoContext = createContext<ServerInfo>(LOADING);
@@ -46,11 +49,13 @@ const ServerWakeContext = createContext<ServerWake>({ waking: false, startedAt: 
 
 export function toServerInfo(health: Health): ServerInfo {
   const mode: AppMode =
-    health.app_mode === "local" || health.app_mode === "live" ? health.app_mode : "demo";
+    health.app_mode === "local" || health.app_mode === "live" ? health.app_mode : "live";
   return {
     status: "ready",
     mode,
     searchEnabled: health.search_enabled === true,
+    signinEnabled: health.signin_enabled === true,
+    modelsEnabled: health.models_enabled === true,
     sourcesAsOf: typeof health.sources_as_of === "string" ? health.sources_as_of : null,
   };
 }

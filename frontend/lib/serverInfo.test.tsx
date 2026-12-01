@@ -22,6 +22,8 @@ const HEALTH = {
   llm_provider: "fake",
   app_mode: "live",
   search_enabled: true,
+  signin_enabled: true,
+  models_enabled: true,
   sources_as_of: "2026-11-18",
   sources_newest: "2026-11-19",
 } as Health;
@@ -34,10 +36,10 @@ function Probe() {
 test.each([
   ["local", "local"],
   ["live", "live"],
-  ["demo", "demo"],
-  ["something new", "demo"],
-  [undefined, "demo"],
-])("app_mode %s reads as %s (unknown fails closed to demo)", (appMode, expected) => {
+  ["demo", "live"],
+  ["something new", "live"],
+  [undefined, "live"],
+])("app_mode %s reads as %s (unknown fails closed to live)", (appMode, expected) => {
   expect(toServerInfo({ ...HEALTH, app_mode: appMode } as unknown as Health).mode).toBe(expected);
 });
 
@@ -45,6 +47,18 @@ test("search is on only when the server says true, and a bad date is dropped", (
   const info = toServerInfo({ ...HEALTH, search_enabled: "yes", sources_as_of: 5 } as unknown as Health);
   expect(info.searchEnabled).toBe(false);
   expect(info.sourcesAsOf).toBeNull();
+});
+
+test("sign-in and model features are on only when the server says true; missing reads as off", () => {
+  const on = toServerInfo(HEALTH);
+  expect([on.signinEnabled, on.modelsEnabled]).toEqual([true, true]);
+  const old: Partial<Health> = { ...HEALTH };
+  delete old.signin_enabled;
+  delete old.models_enabled;
+  const off = toServerInfo(old as Health);
+  expect([off.signinEnabled, off.modelsEnabled]).toEqual([false, false]);
+  const odd = toServerInfo({ ...HEALTH, signin_enabled: "yes", models_enabled: 1 } as unknown as Health);
+  expect([odd.signinEnabled, odd.modelsEnabled]).toEqual([false, false]);
 });
 
 test("the provider makes one health request and shares the answer", async () => {
@@ -56,7 +70,7 @@ test("the provider makes one health request and shares the answer", async () => 
       <Probe />
     </ServerInfoProvider>,
   );
-  expect(screen.getAllByText("loading demo false null")).toHaveLength(2);
+  expect(screen.getAllByText("loading live false null")).toHaveLength(2);
   await waitFor(() => expect(screen.getAllByText("ready live true 2026-11-18")).toHaveLength(2));
   expect(fn).toHaveBeenCalledTimes(1);
   expect(fn).toHaveBeenCalledWith("/api/health", expect.objectContaining({ method: "GET" }));
@@ -173,7 +187,7 @@ test("a hanging attempt is cut off and retried", async () => {
   }
 });
 
-test("failures keep retrying until the limit, then read as error, still in demo", async () => {
+test("failures keep retrying until the limit, then read as error, still live", async () => {
   vi.useFakeTimers();
   try {
     const fn = vi.fn(async () => {
@@ -189,7 +203,7 @@ test("failures keep retrying until the limit, then read as error, still in demo"
     await act(() => vi.advanceTimersByTimeAsync(WAKE_LIMIT_MS - 10_000));
     expect(state()).toBe("loading waking=true");
     await act(() => vi.advanceTimersByTimeAsync(20_000));
-    expect(screen.getByText("error demo false null")).toBeTruthy();
+    expect(screen.getByText("error live false null")).toBeTruthy();
     expect(state()).toBe("error waking=false");
     expect(fn.mock.calls.length).toBeGreaterThan(10);
   } finally {

@@ -4,7 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -103,13 +103,16 @@ class Settings(BaseSettings):
     route_log_path: str = "logs/routes.jsonl"
 
     # T-018 (owner decision 2026-11-20): local = the owner's machine, server credentials, tracing
-    # allowed; demo = deployed, recorded runs only, model routes off; live = deployed, recordings
-    # plus model routes with a visitor's key. Default demo: the safest, and it needs no keys.
-    app_mode: Literal["local", "demo", "live"] = "demo"
+    # allowed; live = deployed, model routes with a visitor's own key or local model behind GitHub
+    # sign-in. Default live (T-034, owner decision 2026-12-01, when demo mode was removed): it
+    # always keeps the sign-in gate and tracing off, and it starts with no keys at all (the
+    # features that need them stay off; `api/main.check_live_settings`).
+    app_mode: Literal["local", "live"] = "live"
     # Sign in with GitHub guards live mode (T-026, owner decision 2026-11-27; replaced the shared
     # passcode). A GitHub OAuth App with no scopes: the server learns the visitor's GitHub id,
-    # login and account age once, then keeps only a signed cookie. Live refuses to start without
-    # the four values below (`api/main.check_live_settings`).
+    # login and account age once, then keeps only a signed cookie. None of the four values below
+    # set = sign-in off (model routes answer 503); any of them set = all four must be valid or live
+    # refuses to start (`api/main.check_live_settings`, T-034).
     github_client_id: str | None = None
     github_client_secret: SecretStr | None = None
     # Signs the session and sign-in cookies (HMAC-SHA256); 32+ characters. Changing it signs
@@ -138,10 +141,36 @@ class Settings(BaseSettings):
     # scheme://host[:port]. Requests with no Origin header (curl, CLIs) are unaffected. There is
     # no CORS middleware: the browser only calls its own origin, through Next's /api proxy.
     allowed_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
-    # Recorded runs served in every mode (relative to the repo root).
-    demo_runs_path: str = "demo_runs"
     # Index summary written by ingest, read by the API for "Sources as of" (T-018 step 3).
     index_info_path: str = "knowledge_base/index_info.json"
+
+    @model_validator(mode="after")
+    def _live_provider(self) -> "Settings":
+        """Live mode with LLM_PROVIDER left unset means the Anthropic API on each visitor's key
+        (T-034: the no-settings default must start). An explicit other provider is kept, and
+        `check_live_settings` refuses it at startup."""
+        if self.app_mode == "live" and "llm_provider" not in self.model_fields_set:
+            self.llm_provider = "anthropic_api"
+        return self
+
+    @property
+    def signin_settings_given(self) -> bool:
+        """Any GitHub sign-in setting is set (blank counts as unset). Used by
+        `check_live_settings`: none = sign-in off, any = all four required."""
+        values = (
+            self.github_client_id,
+            self.github_client_secret and self.github_client_secret.get_secret_value(),
+            self.session_secret and self.session_secret.get_secret_value(),
+            self.public_site_url,
+        )
+        return any((v or "").strip() for v in values)
+
+    @property
+    def signin_enabled(self) -> bool:
+        """Live mode with GitHub sign-in set up. `check_live_settings` has already refused a
+        partial or malformed set at startup, so "given" means valid here. Read by the guards in
+        `api/deps.py`, `api/live.py`, `api/auth.py` and by `/api/health`."""
+        return self.app_mode == "live" and self.signin_settings_given
 
 
 @lru_cache

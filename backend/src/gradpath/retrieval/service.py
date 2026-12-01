@@ -265,9 +265,9 @@ def get_retrieval_service(settings: Settings | None = None) -> RetrievalService:
     s = settings or get_settings()
     if s.app_mode != "local" and not s.qdrant_url:
         # The budget and cache write to Qdrant from several threads; the local folder client is
-        # not thread-safe, and the counters would land beside the index. Demo turns search off
-        # on this error (`open_retrieval`); live refuses to start.
-        raise RuntimeError("demo and live modes need QDRANT_URL (a Qdrant server)")
+        # not thread-safe, and the counters would land beside the index. Live mode never gets here
+        # without QDRANT_URL (`api/main.open_retrieval` keeps the knowledge base closed instead).
+        raise RuntimeError("live mode needs QDRANT_URL (a Qdrant server)")
     client = get_qdrant_client(s)
     embeddings = build_query_embeddings(s)  # no document cache: queries only
     if s.app_mode != "local":

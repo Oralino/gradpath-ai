@@ -338,7 +338,6 @@ def test_live_refuses_a_redirected_anthropic_host(monkeypatch, restore_logger_le
 def test_other_modes_start_without_those_checks(monkeypatch):
     monkeypatch.setenv("ANTHROPIC_BASE_URL", "https://elsewhere.example.com")
     check_live_settings(Settings(_env_file=None, app_mode="local", llm_provider="claude_code"))
-    check_live_settings(Settings(_env_file=None, app_mode="demo", anthropic_api_key="x"))
 
 
 # --- through the routes: every model is built with the key, runs are bound -------------------

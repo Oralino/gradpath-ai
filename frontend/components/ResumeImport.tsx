@@ -231,14 +231,15 @@ export function ResumeImport({
     if (replace && result) onImported(result);
   }
 
-  // Hooks above run in every mode; what shows depends on the server's mode (DESIGN.md, Demo and live
-  // modes): nothing while health loads, a note in demo, SetupRow in live mode until a provider is set.
+  // Hooks above run in every mode; what shows depends on the server's mode (DESIGN.md, Local and live
+  // modes): nothing while health loads, a note when live without model features (T-034), SetupRow in
+  // live mode until a provider is set.
   if (info.status === "loading") return null;
-  if (info.status === "ready" && info.mode === "demo") {
+  if (setup.notSetUp) {
     return (
       <p className="rounded-md border border-rule bg-surface p-4 text-small text-ink-muted">
-        Importing a resume needs a model, and this site runs in demo mode. Fill the form by hand, or load the sample
-        profile.
+        Importing a resume needs a model, and this server is not set up for model features yet. Fill the form by
+        hand, or load the sample profile.
       </p>
     );
   }
@@ -259,7 +260,7 @@ export function ResumeImport({
         </p>
 
         {setup.needsSetup ? (
-          <SetupRow examplesHref="/" />
+          <SetupRow />
         ) : (
           <div className="space-y-3">
             <div className="space-y-2 rounded-md border border-dashed border-line bg-sunken/40 p-3">

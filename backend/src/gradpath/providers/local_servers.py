@@ -2,7 +2,7 @@
 
 Kept apart from `factory.py` because these libraries are in the `local` dependency group, which
 the API image leaves out: the factory imports this module only when `LLM_PROVIDER` is `ollama`,
-`lmstudio` or `llamacpp`, which live and demo mode never allow. Visitors' local models on the
+`lmstudio` or `llamacpp`, which live mode never allows. Visitors' local models on the
 deployed site go through the browser relay instead (the server can't reach a visitor's localhost).
 """
 

@@ -165,7 +165,9 @@ def is_blocked(settings: Settings, github_id: int, login: str) -> bool:
 
 
 def _live_only(settings: Settings) -> None:
-    if settings.app_mode != "live":
+    """Sign-in routes exist only in live mode with the sign-in settings given (T-034): otherwise
+    404 `auth_off`, the same answer as local mode."""
+    if not settings.signin_enabled:
         raise HTTPException(status_code=404, detail=AUTH_OFF)
 
 

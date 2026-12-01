@@ -200,7 +200,6 @@ describe("fill from a resume", () => {
     setKey("sk-ant-abc");
     confirmClaude();
     const fn = routeFetch({
-      "/api/demo": () => json(200, []),
       "/api/profile/extract-text": () => json(200, { text: RESUME, truncated: true, pages: 2 }),
       "/api/profile/from-resume": () =>
         json(200, {

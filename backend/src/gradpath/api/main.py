@@ -26,7 +26,6 @@ from gradpath.api.auth import router as auth_router
 from gradpath.api.career import router as career_router
 from gradpath.api.chat import router as chat_router
 from gradpath.api.debug import router as debug_router
-from gradpath.api.demo import router as demo_router
 from gradpath.api.jobs import router as jobs_router
 from gradpath.api.live import router as live_router
 from gradpath.api.profile import extract_router as profile_extract_router
@@ -36,7 +35,6 @@ from gradpath.api.relay import router as relay_router
 from gradpath.api.runs import router as runs_router
 from gradpath.api.search import router as search_router
 from gradpath.config import REPO_ROOT, Settings, get_settings
-from gradpath.demo import load_library
 from gradpath.ingestion.embed import WindowFull
 from gradpath.ingestion.index_info import read_index_info
 from gradpath.profiles import MAX_UPLOAD_BYTES
@@ -51,8 +49,8 @@ LLM_DOWN = "The language model is unavailable. Try again later."
 LLM_INVALID = "The language model returned an invalid response. Try again."
 SEARCH_LIMITED = "Search is rate limited on the free tier. Try again in a minute."
 SEARCH_DOWN = "Search is unavailable. Try again later."
-BUDGET_DAILY = "Search has reached today's limit on this free demo. Try again tomorrow."
-BUDGET_TOTAL = "Search is paused on this server. Browse the recorded examples instead."
+BUDGET_DAILY = "Search has reached today's limit on this server. Try again tomorrow."
+BUDGET_TOTAL = "Search is paused on this server."
 WORKFLOW_LIMIT = "The preparation workflow stopped at its step limit. Try again."
 KEY_REFUSED = "Anthropic refused this API key. Check the key, then try again."
 KEY_LIMITED = "Your Anthropic key is at its rate limit. Wait a minute, then try again."
@@ -77,10 +75,11 @@ def _strong_secret(value: str) -> bool:
 def check_live_settings(settings: Settings) -> None:
     """Refuse to start live mode unless every model call must use the visitor's key (the
     provider is the Anthropic API, no server key is set: owner rule, no key the owner pays for)
-    and GitHub sign-in guards it (T-026: client id and secret, a 32+ character session secret, an
-    https site URL). A set PROXY_SHARED_SECRET must be strong in every mode (T-020 step 4: a weak
-    one would let callers pick their rate-limit bucket). Called by `lifespan`; the message names
-    settings, never values."""
+    and nothing redirects those keys. GitHub sign-in (T-026: client id and secret, a 32+ character
+    session secret, an https site URL) is all or nothing (T-034): none set starts with sign-in off,
+    so every model route answers 503; any set needs all four valid. A set PROXY_SHARED_SECRET must
+    be strong in every mode (T-020 step 4: a weak one would let callers pick their rate-limit
+    bucket). Called by `lifespan`; the message names settings, never values."""
     proxy = settings.proxy_shared_secret
     if proxy is not None and not _strong_secret(proxy.get_secret_value()):
         raise RuntimeError(
@@ -93,6 +92,18 @@ def check_live_settings(settings: Settings) -> None:
         raise RuntimeError("APP_MODE=live needs LLM_PROVIDER=anthropic_api (visitor keys)")
     if settings.anthropic_api_key is not None:
         raise RuntimeError("APP_MODE=live must not have ANTHROPIC_API_KEY set on the server")
+    # The Anthropic SDK and langchain_anthropic read these from the process environment: set on
+    # the server, they would send every visitor's key to another host.
+    for name in REDIRECT_VARS:
+        if os.environ.get(name, "").strip():
+            raise RuntimeError(
+                f"APP_MODE=live must not have {name} set (it redirects visitor keys)"
+            )
+    for name in QUIET_IN_LIVE:
+        logging.getLogger(name).setLevel(logging.WARNING)
+    if not settings.signin_settings_given:
+        log.warning("live mode without GitHub sign-in settings: model routes are off")
+        return
     if not GITHUB_CLIENT_ID_SHAPE.fullmatch((settings.github_client_id or "").strip()):
         raise RuntimeError("APP_MODE=live needs GITHUB_CLIENT_ID (the GitHub OAuth App's id)")
     client_secret = settings.github_client_secret
@@ -108,15 +119,6 @@ def check_live_settings(settings: Settings) -> None:
         raise RuntimeError(
             "APP_MODE=live needs PUBLIC_SITE_URL: the site's https origin, no trailing slash"
         )
-    # The Anthropic SDK and langchain_anthropic read these from the process environment: set on
-    # the server, they would send every visitor's key to another host.
-    for name in REDIRECT_VARS:
-        if os.environ.get(name, "").strip():
-            raise RuntimeError(
-                f"APP_MODE=live must not have {name} set (it redirects visitor keys)"
-            )
-    for name in QUIET_IN_LIVE:
-        logging.getLogger(name).setLevel(logging.WARNING)
 
 
 class Health(BaseModel):
@@ -126,6 +128,10 @@ class Health(BaseModel):
     sources_as_of: date | None = None
     sources_newest: date | None = None
     search_enabled: bool = False  # source search works on this server (T-018 step 9)
+    # T-034: GitHub sign-in is set up (live only), and the model routes can work here (the
+    # knowledge base is open, and in live mode sign-in is set up too).
+    signin_enabled: bool = False
+    models_enabled: bool = False
 
 
 # A loc part we echo back as is: a plain field name (or an index). Anything else could be text the
@@ -179,7 +185,6 @@ def error_codes() -> dict[str, str]:
     from gradpath.api import (
         auth,
         career,
-        demo,
         deps,
         limits,
         live,
@@ -192,7 +197,9 @@ def error_codes() -> dict[str, str]:
     from gradpath.profiles import extract
 
     return {
-        deps.MODEL_ROUTES_OFF: "demo_mode",
+        deps.MODEL_ROUTES_OFF: "model_routes_off",
+        deps.SIGNIN_UNAVAILABLE: "signin_unavailable",
+        deps.RETRIEVAL_UNAVAILABLE: "retrieval_unavailable",
         auth.SIGNIN_NEEDED: "signin_required",
         auth.AUTH_OFF: "auth_off",
         deps.KEY_NEEDED: "key_required",
@@ -213,7 +220,6 @@ def error_codes() -> dict[str, str]:
         relay.RELAY_BUSY: "busy",
         relay.OWNER_BUSY: "relay_owner_busy",
         relay.PROMPT_GONE: "relay_prompt_gone",
-        demo.NOT_FOUND: "recording_not_found",
         live.LIVE_OFF: "live_off",
         profile.FILE_TOO_LARGE: "too_large",
         profile.MISSING_FILE: "missing_file",
@@ -263,10 +269,11 @@ def _error_handler(status: int, detail: str):
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    """Load the demo recordings and the index info, and open the retrieval service once per process.
+    """Check the live settings, load the index info, and open the retrieval service once per
+    process.
 
-    Demo mode opens retrieval only for source search, and only with a Voyage key, so the API still
-    starts with no keys at all (T-018); its model routes are refused by `deps.require_model_routes`.
+    Live mode starts with no keys at all (T-034): without a Voyage key or Qdrant server retrieval
+    stays closed, and the routes that need it answer 503 (`deps.get_retrieval`).
     Qdrant's local (file) mode allows one open client per folder, so routes share this one
     instead of creating their own.
     Tests set `app.state` themselves and skip this. Tracing is decided here, once per process.
@@ -274,8 +281,6 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     check_live_settings(settings)
     configure_tracing(settings)
-    if getattr(app.state, "demo", None) is None:
-        app.state.demo = load_library(REPO_ROOT / settings.demo_runs_path)
     if getattr(app.state, "index_info", None) is None:
         app.state.index_info = read_index_info(REPO_ROOT / settings.index_info_path)
     if getattr(app.state, "retrieval", None) is None:
@@ -292,23 +297,22 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 def open_retrieval(settings: Settings) -> RetrievalService | None:
-    """The retrieval service for this mode (called by `lifespan`). Local and live need it, so a
-    failure stops startup. Demo needs it only for source search (T-018 step 4): without a Voyage
-    key it stays closed, and a failure to open it turns search off instead of stopping demo mode."""
-    if settings.app_mode != "demo":
+    """The retrieval service for this mode (called by `lifespan`). Local needs it, so a failure
+    stops startup. Live (T-034) opens it only when it is configured: no VOYAGE_API_KEY or no
+    QDRANT_URL leaves it closed, so the API still starts with no keys and the routes that need it
+    answer 503. Configured but failing to open still stops startup: a wrong value or an outage
+    should be loud, and the host restarts the service. SEARCH_ENABLED=false does not close it: it
+    switches off public search only (`api/search.py`), and the model routes keep working."""
+    if settings.app_mode == "local":
         return get_retrieval_service(settings)
-    if not settings.search_enabled:
-        log.info("SEARCH_ENABLED=false: source search is off")
-        return None
     key = settings.voyage_api_key
     if key is None or not key.get_secret_value().strip():
-        log.info("demo mode without VOYAGE_API_KEY: source search is off")
+        log.warning("live mode without VOYAGE_API_KEY: the knowledge base is off")
         return None
-    try:
-        return get_retrieval_service(settings)
-    except Exception as exc:  # type only: messages can carry connection details
-        log.error("source search is off: retrieval failed to open (%s)", type(exc).__name__)
+    if not (settings.qdrant_url or "").strip():
+        log.warning("live mode without QDRANT_URL: the knowledge base is off")
         return None
+    return get_retrieval_service(settings)
 
 
 MAX_BODY_BYTES = 256 * 1024  # largest real body: ~12k profile + 20k posting, JSON-escaped
@@ -620,7 +624,6 @@ def create_app(*, use_lifespan: bool = True) -> FastAPI:
     app.include_router(profile_extract_router)
     app.include_router(runs_router)
     app.include_router(relay_router)
-    app.include_router(demo_router)
     app.include_router(search_router)
     app.include_router(live_router)
     app.include_router(auth_router)
@@ -628,17 +631,20 @@ def create_app(*, use_lifespan: bool = True) -> FastAPI:
 
     @app.get("/api/health", tags=["meta"], response_model=Health)
     def health(request: Request) -> Health:
-        """Liveness plus what the footer shows: the sources date (null when unknown)."""
+        """Liveness plus what the site shows: the sources date (null when unknown) and which
+        features this server has set up (T-034), so the pages can say so before a request fails."""
         s = get_settings()
         info = getattr(request.app.state, "index_info", None)
+        kb_open = getattr(request.app.state, "retrieval", None) is not None
         return Health(
             status="ok",
             llm_provider=s.llm_provider,
             app_mode=s.app_mode,
             sources_as_of=info.sources_as_of if info else None,
             sources_newest=info.sources_newest if info else None,
-            search_enabled=getattr(request.app.state, "retrieval", None) is not None
-            and s.search_enabled,
+            search_enabled=kb_open and s.search_enabled,
+            signin_enabled=s.signin_enabled,
+            models_enabled=kb_open and (s.app_mode == "local" or s.signin_enabled),
         )
 
     return app

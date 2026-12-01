@@ -8,7 +8,6 @@ import { ProviderPicker } from "@/components/ProviderPicker";
 import { RelayProblem, RelayProgress, isRelayProblem, isRelayWorking } from "@/components/RelayRunView";
 import { ModeErrorPanel, isModeError } from "@/components/ModeErrorPanel";
 import { ModeNote } from "@/components/ModeNote";
-import { RecordedExamples, RecordingInputs, RecordingSlotState, RecordingStrip, STRIP_ID } from "@/components/RecordedExamples";
 import { ServerGate } from "@/components/ServerGate";
 import { CitationList } from "@/components/CitationList";
 import { ModelText } from "@/components/ModelText";
@@ -29,9 +28,7 @@ import { useRelayRun } from "@/lib/useRelayRun";
 import { loadProfile } from "@/lib/profileStore";
 import { SAMPLE_PROFILE, SAMPLE_PROFILE_LABEL } from "@/lib/sampleProfile";
 import type { AssistRequest, AssistResponse, UserProfile } from "@/lib/types";
-import { useServerInfo } from "@/lib/serverInfo";
 import { usePlanRun, type PlanRun } from "@/lib/usePlanRun";
-import { useRecordings } from "@/lib/useRecordings";
 import { EXAMPLES } from "@/lib/examples";
 
 const MESSAGE_MIN = 3;
@@ -75,12 +72,7 @@ function resultHeading(response: AssistResponse): string {
 export function Assistant() {
   const run = usePlanRun();
   const relay = useRelayRun();
-  const info = useServerInfo();
   const setup = useProviderRoute();
-  const ready = info.status === "ready";
-  const demo = ready && info.mode === "demo";
-  const slot = useRecordings("ask", { enabled: ready, autoShow: false });
-  const recording = slot.one.status === "ready" ? slot.one.recording : null;
   const [message, setMessage] = useState("");
   const [job, setJob] = useState("");
   const [jobOpen, setJobOpen] = useState(false);
@@ -122,11 +114,6 @@ export function Assistant() {
   useEffect(() => {
     if (response || error || relayResponse) headingRef.current?.focus();
   }, [response, error, relayResponse]);
-
-  // A recording the visitor picked gets the focus, like a live result.
-  useEffect(() => {
-    if (recording && slot.userPicked) headingRef.current?.focus();
-  }, [recording, slot.userPicked]);
 
   // When Ask becomes disabled, keep focus on a real control: Stop waiting.
   useEffect(() => {
@@ -194,7 +181,6 @@ export function Assistant() {
     if (profileChoice === "sample") body.profile = SAMPLE_PROFILE;
     if (profileChoice === "saved" && savedProfile) body.profile = savedProfile;
 
-    slot.clear();
     run.reset();
     setResponse(null);
     setError(null);
@@ -274,18 +260,10 @@ export function Assistant() {
     .filter(Boolean)
     .join(" ");
 
-  const recordingLive =
-    recording && slot.userPicked ? `Recorded example: ${resultHeading(recording.response)}` : "";
-  const picker = (
-    <RecordedExamples slot={slot} showPicker disabled={loading} />
-  );
-
   return (
     <div className="space-y-6">
-      <ModeNote screen="ask" />
+      <ModeNote />
       <ServerGate>
-      {demo && picker}
-      {!demo && (
       <form
         className="space-y-4 rounded-md border border-rule bg-surface p-4 sm:p-6"
         noValidate
@@ -435,7 +413,7 @@ export function Assistant() {
           </p>
         </div>
 
-        {setup.needsSetup ? (
+        {setup.notSetUp ? null : setup.needsSetup ? (
           <SetupRow />
         ) : (
         <div className="flex flex-wrap items-center justify-end gap-3">
@@ -456,43 +434,20 @@ export function Assistant() {
         </div>
         )}
       </form>
-      )}
       {(setup.liveMode || setup.localMode) && <ProviderPicker mode={setup.liveMode ? "live" : "local"} />}
 
       <div role="status" className="sr-only">
-        {recordingLive || (relay.phase !== "idle" ? relay.announcement : run.phase !== "idle" ? run.announcement : live)}
+        {relay.phase !== "idle" ? relay.announcement : run.phase !== "idle" ? run.announcement : live}
       </div>
 
-      <RecordingSlotState slot={slot} />
+      {error && <ErrorPanel error={error} headingRef={headingRef} onRetry={() => void submit()} />}
 
-      {recording && (
-        <section className="space-y-3">
-          <RecordingStrip recordedAt={recording.recorded_at} />
-          <RecordingInputs message={recording.message} posting={recording.job_description} hasProfile={recording.profile !== null} />
-          <RouteLine decision={recording.response.decision} citations={recording.response.answer?.citations ?? []} />
-          <Result
-            response={recording.response}
-            headingRef={headingRef}
-            onNarrow={() => {}}
-            onPasteJob={() => {}}
-            onUseSample={() => {}}
-            onRetry={() => {}}
-            run={run}
-            profileOn={false}
-            jobSet={false}
-            recorded
-          />
-        </section>
-      )}
-
-      {!recording && error && <ErrorPanel error={error} headingRef={headingRef} onRetry={() => void submit()} />}
-
-      {!recording && isRelayWorking(relay.phase) && <RelayProgress run={relay} />}
-      {!recording && isRelayProblem(relay) && (
+      {isRelayWorking(relay.phase) && <RelayProgress run={relay} />}
+      {isRelayProblem(relay) && (
         <RelayProblem run={relay} onRetry={() => void submit()} onChangeModel={() => openDialog()} />
       )}
 
-      {!recording && shownResponse && (
+      {shownResponse && (
         <section className="space-y-3">
           <RouteLine decision={shownResponse.decision} citations={shownResponse.answer?.citations ?? []} />
           <Result
@@ -510,7 +465,6 @@ export function Assistant() {
         </section>
       )}
 
-      {!demo && picker}
       </ServerGate>
     </div>
   );
@@ -552,7 +506,6 @@ function Result({
   run,
   profileOn,
   jobSet,
-  recorded = false,
 }: {
   response: AssistResponse;
   headingRef: React.RefObject<HTMLHeadingElement | null>;
@@ -564,24 +517,14 @@ function Result({
   run: PlanRun;
   profileOn: boolean;
   jobSet: boolean;
-  recorded?: boolean; // a recording: no form actions, and the h2 points at the recording strip
 }) {
   const heading = resultHeading(response);
-  const describedBy = recorded ? STRIP_ID : undefined;
-
-  if (recorded && response.outcome === "started") {
-    return (
-      <StatusPanel tone="stopped" heading="This recording could not be loaded." headingRef={headingRef}>
-        <p>{NO_RESULT}</p>
-      </StatusPanel>
-    );
-  }
 
   if (response.outcome === "answered" && response.answer) {
     const answer = response.answer;
     if (answer.status === "insufficient_evidence") {
       return (
-        <StatusPanel tone="gap" heading={heading} headingRef={headingRef} describedBy={describedBy}>
+        <StatusPanel tone="gap" heading={heading} headingRef={headingRef}>
           <p>
             GradPath answers only from its curated sources, and none of them answer this well enough. It did not
             guess.
@@ -593,23 +536,21 @@ function Result({
               <CitationList citations={answer.citations} />
             </div>
           )}
-          {!recorded && (
-            <p className="flex flex-wrap gap-x-4 gap-y-1 text-small">
-              <button type="button" className={textButton} onClick={onNarrow}>
-                Narrow the question
-              </button>
-              <button type="button" className={textButton} onClick={onPasteJob}>
-                Paste a job posting
-              </button>
-            </p>
-          )}
+          <p className="flex flex-wrap gap-x-4 gap-y-1 text-small">
+            <button type="button" className={textButton} onClick={onNarrow}>
+              Narrow the question
+            </button>
+            <button type="button" className={textButton} onClick={onPasteJob}>
+              Paste a job posting
+            </button>
+          </p>
         </StatusPanel>
       );
     }
     return (
       <section className="space-y-3 rounded-md border border-rule bg-surface p-4 sm:p-6">
         <div className="flex flex-wrap items-center gap-3">
-          <h2 ref={headingRef} tabIndex={-1} aria-describedby={describedBy} className="text-title">
+          <h2 ref={headingRef} tabIndex={-1} className="text-title">
             {heading}
           </h2>
           {answer.status === "partial" ? (
@@ -651,11 +592,8 @@ function Result({
   if (response.outcome === "needs_input") {
     const missing = response.decision.missing;
     return (
-      <StatusPanel tone="info" heading={heading} headingRef={headingRef} describedBy={describedBy}>
+      <StatusPanel tone="info" heading={heading} headingRef={headingRef}>
         <p>{response.message ?? NO_CONTENT}</p>
-        {recorded ? (
-          <p className="text-small text-ink-muted">In the full app these buttons add the missing input.</p>
-        ) : (
         <p className="flex flex-wrap gap-x-4 gap-y-1 text-small">
           {missing.includes("job_description") && !jobSet && (
             <button type="button" className={textButton} onClick={onPasteJob}>
@@ -673,7 +611,6 @@ function Result({
             </button>
           )}
         </p>
-        )}
       </StatusPanel>
     );
   }
@@ -691,7 +628,7 @@ function Result({
       );
     }
     if (response.outcome === "prepared" && response.result) {
-      return <PlanResult result={response.result} headingRef={headingRef} describedBy={describedBy} />;
+      return <PlanResult result={response.result} headingRef={headingRef} />;
     }
     // started: live progress, then the plan or what went wrong (DESIGN.md, Long runs).
     if (isProgressPhase(run.phase)) return <PlanProgress run={run} />;
@@ -702,7 +639,7 @@ function Result({
 
   // unsupported (or an answered response with no answer body): fixed copy if the server sent none
   return (
-    <StatusPanel tone="info" heading={heading} headingRef={headingRef} describedBy={describedBy}>
+    <StatusPanel tone="info" heading={heading} headingRef={headingRef}>
       <p className="flex items-start gap-2">
         <InfoIcon />
         <span>{response.message ?? NO_CONTENT}</span>

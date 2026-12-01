@@ -58,7 +58,7 @@ jobs:
         run: uv run pytest -q
 
   # The API image Render will run (T-020 step 2b): build it, check what is inside, and start it in
-  # demo mode with no keys. Builds only; nothing is pushed to a registry.
+  # live mode with no settings (nothing set up). Builds only; nothing is pushed to a registry.
   docker:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -81,7 +81,7 @@ jobs:
             # As the normal user some folders are unreadable, so find exits 1; only its output counts.
             found=$(find / -xdev -name ".env*" -not -path "/proc/*" 2>/dev/null || true)
             if [ -n "$found" ]; then echo "env files in image: $found"; exit 1; fi
-            if grep -rlE "sk-ant-[A-Za-z0-9_-]{8}|lsv2_[a-z]{2}_[A-Za-z0-9]{8}" /app/backend/src /app/demo_runs /app/knowledge_base; then
+            if grep -rlE "sk-ant-[A-Za-z0-9_-]{8}|lsv2_[a-z]{2}_[A-Za-z0-9]{8}" /app/backend/src /app/knowledge_base; then
               echo "key-like strings in /app"; exit 1
             fi
             echo "clean, uid $(id -u)"'
@@ -99,7 +99,7 @@ jobs:
           "import voyageai; from gradpath.config import Settings;
           print(len(voyageai.Client(api_key='placeholder').tokenize(['offline check'], model=Settings().embed_model)[0].ids), 'tokens')"
 
-      - name: API starts in demo mode with no keys and answers /api/health
+      - name: API starts with no settings (live, nothing set up) and answers /api/health
         run: |
           docker run -d --name api -p 8000:8000 gradpath-api:ci
           for i in $(seq 1 30); do
@@ -107,7 +107,9 @@ jobs:
             if [ "$(docker inspect -f '{{.State.Running}}' api)" != "true" ]; then break; fi
             sleep 2
           done
-          curl -fsS http://127.0.0.1:8000/api/health || { docker logs api; exit 1; }
+          curl -fsS http://127.0.0.1:8000/api/health -o health.json || { docker logs api; exit 1; }
+          # T-034: the default is live mode, and with no keys every model feature is off.
+          python3 -c "import json; h = json.load(open('health.json')); assert (h['app_mode'], h['models_enabled'], h['signin_enabled']) == ('live', False, False), h"
           echo
           docker stats --no-stream api
           docker logs api

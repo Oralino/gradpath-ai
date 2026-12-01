@@ -394,7 +394,7 @@ describe("errors and loading", () => {
     fireEvent.click(screen.getByRole("button", { name: "Stop waiting" }));
     expect(signal?.aborted).toBe(true);
     await waitFor(() => expect(screen.queryByText(/Searching the knowledge base and writing an answer.../)).toBeNull());
-    expect(screen.queryByRole("heading", { level: 2, name: /^(?!Recorded examples).+/ })).toBeNull();
+    expect(screen.queryByRole("heading", { level: 2, name: /.+/ })).toBeNull();
     expect((screen.getByRole("button", { name: "Ask" }) as HTMLButtonElement).disabled).toBe(false);
   });
 });
