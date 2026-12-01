@@ -10,7 +10,8 @@ plan my preparation) through a LangGraph agentic workflow. Both share one retrie
 are measured with a labelled evaluation set.
 
 > Status: Milestones 0-8 are live on free tiers, along with Milestone 9's local-model provider
-> layer (Ollama and llama.cpp via browser relay), nonce-based CSP, and PDF/DOCX resume upload.
+> layer (Ollama and llama.cpp via browser relay), nonce-based CSP, PDF/DOCX resume upload, and
+> profiles that keep every project and role from your resume.
 > Demo mode has been removed (`APP_MODE` defaults to `live`). The milestone story is in
 > `brain/work/MILESTONES.md`.
 
@@ -33,7 +34,7 @@ are measured with a labelled evaluation set.
 | Ask (`/`) | Ask a backend preparation question and get an answer with citations, or a clear "not covered". Add a job posting and a profile and the router sends it to the full workflow instead. |
 | Analyse a job (`/job`) | Paste a posting: each requirement with its coverage in the knowledge base, the quote from the posting, a study note and its sources. |
 | Plan (`/plan`) | Posting + profile -> skills gap, roadmap with cited resources, interview questions. Runs in the background (1.5-5 min) with live stage progress; partial results are labelled as partial. |
-| Profile (`/profile`) | Your profile, kept only in this browser; can be filled from a PDF/DOCX resume or pasted resume text. |
+| Profile (`/profile`) | Your profile, kept only in this browser; can be filled from a PDF/DOCX resume or pasted resume text. Holds as many projects and roles as your resume lists, within a 20,000-character total. |
 | Search sources (`/search`) | Find passages in the curated sources that match a question, with no model call. |
 
 Ask, Analyse a job, Plan and the resume import on Profile need a model: in live mode they run
@@ -46,7 +47,7 @@ LangSmith tracing and evaluation · Next.js + Tailwind CSS · Docker · GitHub A
 ## Modes
 | Mode (`APP_MODE`) | Where | Model calls |
 |---|---|---|
-| `local` | Your machine | Claude through Claude Code on your own Claude plan, or the Anthropic API with your key |
+| `local` | Your machine | Claude through Claude Code on your own Claude plan, the Anthropic API with your key, or a model server on your PC (`LLM_PROVIDER=ollama`, `lmstudio` or `llamacpp`). No sign-in; the site's model picker also offers Ollama and llama.cpp in your browser |
 | `live` (the default) | The deployed site, any server | The visitor's own Anthropic key, per request, or the visitor's local model through their browser, after Sign in with GitHub |
 
 `APP_MODE` defaults to `live`, the safe choice for a server: it always keeps the sign-in gate and
@@ -75,7 +76,9 @@ flowchart LR
   cache of repeated questions, and per-network rate limits. Live mode adds per-network and
   per-GitHub-user limits on model calls.
 - CI (GitHub Actions) runs lint and tests for both halves, builds the API image, starts it with no
-  keys, and scans it with Trivy. Threats and defences are in `brain/engineering/SECURITY.md`.
+  keys, and scans it with Trivy. `main` is protected: changes land through a pull request once the
+  `backend`, `frontend` and `docker` checks pass, and force pushes and deletion are blocked.
+  Threats and defences are in `brain/engineering/SECURITY.md`.
 
 ## Setup
 Needs [uv](https://docs.astral.sh/uv/) and Python 3.13.
@@ -120,6 +123,13 @@ cd frontend
 npm ci
 npm run dev                                  # http://localhost:3000; /api/* goes to the API
 ```
+
+With `APP_MODE=local` the site shows "Local mode" and has no sign-in: choose a model with "Use a
+model on this computer" (on Profile, Ask, Job and Plan). An API with nothing set up (for example
+the Docker image below with no settings) shows "Live: not set up" instead, with the model features
+off. The dev server (`npm run dev`) sends no Content-Security-Policy, because React's development
+tooling breaks it; production builds (`npm run build && npm start`, and the deployed site) always
+enforce it.
 
 Local Qdrant allows one process at a time: stop the API before running ingest or an evaluation.
 Frontend checks: `npm run lint && npm run typecheck && npm test && npm run build`.
