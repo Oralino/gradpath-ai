@@ -5,7 +5,7 @@ date, the configuration and the dataset version. Design is in `ARCHITECTURE.md`.
 ## Datasets (in `evaluation/`)
 | File | Contents | Size |
 |---|---|---|
-| `retrieval_questions.jsonl` | Questions with their relevant pages or sections (v1.3, 2026-11-19) | 50 (38 covered, 12 uncovered) |
+| `retrieval_questions.jsonl` | Questions with their relevant pages or sections (v1.4, 2026-12-01) | 57 (45 covered, 12 uncovered) |
 | `routing_cases.jsonl` | Requests labelled with the expected route and action (run, needs input, unsupported), tagged; owner-approved 2026-11-18 | 30 |
 | `workflow_cases.jsonl` | JD + sample profile cases with expected behaviour, scored in code (2026-11-18) | 4 |
 | `answer_cases.jsonl` | Questions with must-contain fact groups (any phrasing per group, from the indexed passage named in `source`) or `expect: refuse`; owner-approved 2026-11-21 | 20 (14 answer, 6 refuse) |
@@ -15,7 +15,7 @@ date, the configuration and the dataset version. Design is in `ARCHITECTURE.md`.
 Datasets may also be uploaded to LangSmith for side-by-side experiment views; the files here are the
 source.
 
-## Retrieval dataset format (`retrieval_questions.jsonl`, v1.3)
+## Retrieval dataset format (`retrieval_questions.jsonl`, v1.4)
 One JSON object per line:
 
 | Field | Meaning |
@@ -60,6 +60,12 @@ basic.nack, `q-045` LLM08, `q-046` tmp_path), each term checked to appear in the
 section; four near-topic uncovered questions (`q-047` SKIP LOCKED, `q-048` Dockerfile HEALTHCHECK,
 `q-049` workflow_dispatch, `q-050` Kafka consumer-group rebalancing), whose key terms appear in
 no chunk while their topics are indexed.
+v1.4 (2026-12-01, T-041): 7 previously uncovered questions (`q-031`, `q-032`, `q-033`, `q-036`,
+`q-047`, `q-049`, `q-050`) relabelled covered by the 21 new corpus sources, `q-035` (CORS) updated
+with `sec-mdn-web-security-cors` alongside `fund-mdn-http-overview`, and 7 near-topic uncovered
+questions (`q-051`..`q-057`: Pulumi state locking, Redis Sentinel, Rust borrow checker, CSS Grid
+subgrid, WebRTC ICE/STUN, PyTorch DistributedDataParallel, SvelteKit form actions) added with
+verified 0-chunk corpus coverage.
 
 **Runner:** `uv run python -m gradpath.evaluation.retrieval_eval` (from `backend/`, API stopped).
 Embeds all questions in one Voyage call, searches the raw top-K with no threshold (ranking metrics
@@ -580,3 +586,21 @@ terminal. Output: `evaluation/results/answer-eval-20261121-103106.json`.
   "exponential backoff is a reasonable approach to 429", "cache-aside is recommended for
   read-heavy data"): the trade the owner chose for fuller answers. No invented specifics; refusals
   unchanged; the same two retrieval failures (`a-005`, `a-013`).
+
+### Retrieval on corpus v4 (2026-12-01, dataset v1.4, T-041)
+Config: `voyage-4`, chunk 1200 / overlap 150, semantic search (cosine), 3,657 chunks (50 documents),
+no per-document cap, threshold 0.45. One batched Voyage call (`0.82 s` embed, `7.1 ms` per question
+local Qdrant search). Output: `evaluation/results/retrieval-20261201-233138.json`.
+
+| K | Recall@K | Precision@K | MRR@K | Recall@K after threshold |
+|---|---|---|---|---|
+| 1 | 0.889 | 0.956 | 0.956 | 0.867 |
+| 3 | 0.922 | 0.719 | 0.967 | 0.900 |
+| 5 | 0.956 | 0.618 | 0.972 | 0.933 |
+| 10 | 0.978 | 0.471 | 0.972 | 0.956 |
+
+- **Threshold 0.45:** 98% covered kept (44/45; only `q-041` SQLSTATE 40001 at 0.393), 75% uncovered
+  rejected (9/12; above threshold: `q-048` 0.520, `q-051` 0.496, `q-052` 0.473).
+- All 7 newly covered questions (`q-031`, `q-032`, `q-033`, `q-036`, `q-047`, `q-049`, `q-050`)
+  scored Recall@5 `1.00`. The 4 questions with Recall@5 `0.50` are multi-source queries (`q-001`,
+  `q-027`, `q-034`, `q-035`), all with their first relevant chunk at rank 1.

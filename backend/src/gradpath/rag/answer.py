@@ -26,8 +26,9 @@ NOTHING_MISSING = {"", "none", "n/a", "na", "nothing", "null", "-", "not applica
 
 NOT_COVERED = (
     "The GradPath knowledge base doesn't cover this question well enough to answer it with "
-    "sources. Try rephrasing it, or ask about backend engineering, databases, APIs, testing, Git, "
-    "data structures or interview preparation."
+    "sources. Try rephrasing it, or ask about full-stack engineering, frontend, backend, "
+    "databases, APIs, security, cloud/DevOps, AI engineering, testing, Git, data structures "
+    "or interview preparation."
 )
 
 SYSTEM_PROMPT = """You answer questions for students preparing for new-grad software roles.

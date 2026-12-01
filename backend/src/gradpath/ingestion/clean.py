@@ -16,6 +16,7 @@ INLINE = {
 }  # fmt: skip
 FRONT_MATTER_RE = re.compile(r"\A---[ \t]*\n.*?\n---[ \t]*(?:\n|\Z)", re.S)
 COMMENT_RE = re.compile(r"<!--.*?-->", re.S)
+MDX_COMMENT_RE = re.compile(r"\s*\{/\*.*?\*/\}")
 MDX_LINE_RE = re.compile(r"^(?:import|export)\s")
 
 
@@ -176,10 +177,11 @@ def _jsx_line(m: re.Match) -> str:
 
 
 def strip_templates(line: str) -> str:
-    """Remove Hugo, Liquid and JSX template markup from one line outside code fences; called
-    by `clean_markdown`. Keeps the readable text the markup stood for."""
+    """Remove Hugo, Liquid, MDX comment and JSX template markup from one line outside code fences;
+    called by `clean_markdown`. Keeps the readable text the markup stood for."""
     line = SHORTCODE_RE.sub(_shortcode, line)
     line = LIQUID_RE.sub(_liquid, line)
+    line = MDX_COMMENT_RE.sub("", line)
     return JSX_LINE_RE.sub(_jsx_line, line)
 
 
