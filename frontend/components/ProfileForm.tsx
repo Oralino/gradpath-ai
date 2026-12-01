@@ -134,6 +134,7 @@ function Field({
   rows,
   type = "text",
   range,
+  hideLabel = false,
 }: {
   id: string;
   label: string;
@@ -145,6 +146,8 @@ function Field({
   rows?: number;
   type?: "text" | "number";
   range?: [number, number];
+  // The section title already shows the same word: keep the label for screen readers only.
+  hideLabel?: boolean;
 }) {
   const describedBy = [help ? `${id}-help` : "", max ? `${id}-count` : "", error ? `${id}-error` : ""]
     .filter(Boolean)
@@ -158,7 +161,7 @@ function Field({
   };
   return (
     <div className="space-y-1">
-      <label htmlFor={id} className="text-label">
+      <label htmlFor={id} className={hideLabel ? "sr-only" : "text-label"}>
         {label}
       </label>
       {rows ? (
@@ -192,8 +195,39 @@ function Field({
   );
 }
 
-// A repeated group (projects, experience): legend with the count, rows, then the Add button, which
-// is hidden at the limit. Used twice by ProfileForm.
+// A collapsible section of the profile form: native <details> with the title in <summary>, so the
+// title sits inside the layout (a fieldset <legend> straddles its border, T-033). ProfileForm owns
+// the open state so error links and a failed save can open the section that holds a field.
+function Section({
+  id,
+  title,
+  open,
+  onToggle,
+  children,
+}: {
+  id: string;
+  title: string;
+  open: boolean;
+  onToggle: (open: boolean) => void;
+  children: ReactNode;
+}) {
+  return (
+    <details
+      id={id}
+      open={open}
+      onToggle={(e) => onToggle(e.currentTarget.open)}
+      className="border-t border-rule pt-4"
+    >
+      <summary className="cursor-pointer text-label">
+        <span id={`${id}-title`}>{title}</span>
+      </summary>
+      <div className="mt-3 space-y-3">{children}</div>
+    </details>
+  );
+}
+
+// A repeated group (projects, experience) inside its collapsible Section: the summary shows the
+// count, then the rows and the Add button, which is hidden at the limit. Used twice by ProfileForm.
 function Group({
   id,
   title,
@@ -202,6 +236,8 @@ function Group({
   error,
   addLabel,
   onAdd,
+  open,
+  onToggle,
   children,
 }: {
   id: string;
@@ -211,65 +247,115 @@ function Group({
   error?: string;
   addLabel: string;
   onAdd: () => void;
+  open: boolean;
+  onToggle: (open: boolean) => void;
   children: ReactNode;
 }) {
   return (
-    <fieldset id={id} tabIndex={-1} className="space-y-3">
-      <legend className="text-label">
-        {title} ({count} of {max})
-      </legend>
-      {error && (
-        <p className="flex items-center gap-1 text-meta text-stopped">
-          <OctagonIcon size={14} />
-          {error}
-        </p>
-      )}
-      {children}
-      {count < max && (
-        <p>
-          <button type="button" className={textButton} onClick={onAdd}>
-            {addLabel}
-          </button>
-        </p>
-      )}
-    </fieldset>
+    <Section id={`${id}-section`} title={`${title} (${count} of ${max})`} open={open} onToggle={onToggle}>
+      <fieldset id={id} tabIndex={-1} aria-labelledby={`${id}-section-title`} className="space-y-3">
+        {error && (
+          <p className="flex items-center gap-1 text-meta text-stopped">
+            <OctagonIcon size={14} />
+            {error}
+          </p>
+        )}
+        {children}
+        {count < max && (
+          <p>
+            <button type="button" className={textButton} onClick={onAdd}>
+              {addLabel}
+            </button>
+          </p>
+        )}
+      </fieldset>
+    </Section>
   );
 }
 
-// A single row's fieldset with its accessible name ("Project 2") and Remove button.
+// A single collapsible row: the summary shows its name ("Project 2") and what it is about (the
+// project name or role), so a collapsed list still reads well. The fieldset inside is named by
+// the summary's "Project 2" span and holds the fields and the Remove button.
 function Row({
   id,
   name,
+  subtitle,
   error,
+  open,
+  onToggle,
   onRemove,
   children,
 }: {
   id: string;
   name: string;
+  subtitle: string;
   error?: string;
+  open: boolean;
+  onToggle: (open: boolean) => void;
   onRemove: () => void;
   children: ReactNode;
 }) {
   return (
-    <fieldset
-      id={id}
-      tabIndex={-1}
-      aria-describedby={error ? `${id}-error` : undefined}
-      className="space-y-3 rounded-md border border-rule bg-sunken p-3"
+    <details
+      open={open}
+      onToggle={(e) => onToggle(e.currentTarget.open)}
+      className="rounded-md border border-rule bg-sunken p-3"
     >
-      <legend className="px-1 text-label">{name}</legend>
-      {error && (
-        <p id={`${id}-error`} className="flex items-center gap-1 text-meta text-stopped">
-          <OctagonIcon size={14} />
-          {error}
-        </p>
-      )}
-      {children}
-      <button type="button" className={textButton} onClick={onRemove} aria-label={`Remove ${name}`}>
-        Remove
-      </button>
-    </fieldset>
+      <summary className="cursor-pointer text-label">
+        <span id={`${id}-title`}>{name}</span>
+        {subtitle && <span className="font-normal text-ink-muted"> · {subtitle}</span>}
+      </summary>
+      <fieldset
+        id={id}
+        tabIndex={-1}
+        aria-labelledby={`${id}-title`}
+        aria-describedby={error ? `${id}-error` : undefined}
+        className="mt-3 space-y-3"
+      >
+        {error && (
+          <p id={`${id}-error`} className="flex items-center gap-1 text-meta text-stopped">
+            <OctagonIcon size={14} />
+            {error}
+          </p>
+        )}
+        {children}
+        <button type="button" className={textButton} onClick={onRemove} aria-label={`Remove ${name}`}>
+          Remove
+        </button>
+      </fieldset>
+    </details>
   );
+}
+
+// Section ids, used by "Collapse all" and by containersFor.
+const SECTION_IDS = [
+  "section-education",
+  "section-skills",
+  "section-coursework",
+  "projects-group-section",
+  "experience-group-section",
+  "section-study",
+];
+
+// Row ids of a draft: the rows of a loaded profile start collapsed (ProfileForm, closed set).
+const rowIds = (d: Draft) => [
+  ...d.projects.map((p) => `project-${p.key}`),
+  ...d.experience.map((e) => `experience-${e.key}`),
+];
+
+// The section and row ids that must be open for a validation path's field to be visible. Used by
+// save() and the error summary links.
+function containersFor(path: string, d: Draft): string[] {
+  const [group, index] = path.split(".");
+  if (group === "projects" || group === "experience") {
+    const ids = [`${group}-group-section`];
+    const row = (group === "projects" ? d.projects : d.experience)[Number(index)];
+    if (index !== undefined && row) ids.push(`${group === "projects" ? "project" : "experience"}-${row.key}`);
+    return ids;
+  }
+  if (group === "weekly_hours" || group === "timeline_weeks") return ["section-study"];
+  if (group === "size") return [];
+  return [`section-${group}`];
 }
 
 // The element id a validation path points to ("projects.1.name" is the second project name
@@ -305,6 +391,9 @@ export function ProfileForm() {
   const [fromResume, setFromResume] = useState(false);
   const [notes, setNotes] = useState<string[]>([]);
   const [live, setLive] = useState("");
+  // Ids of collapsed sections and rows (T-033). Sections start open; the rows of a loaded,
+  // sample or imported profile start collapsed; a newly added row starts open.
+  const [closed, setClosed] = useState<Set<string>>(new Set());
 
   const summaryRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -316,7 +405,9 @@ export function ProfileForm() {
     const saved = loadProfile();
     if (saved) {
       /* eslint-disable react-hooks/set-state-in-effect */
-      setDraft(toDraft(saved.profile));
+      const loaded = toDraft(saved.profile);
+      setDraft(loaded);
+      setClosed(new Set(rowIds(loaded)));
       setSavedAt(saved.savedAt);
       setStarted(true);
     }
@@ -329,12 +420,35 @@ export function ProfileForm() {
     if (summaryNonce > 0) summaryRef.current?.focus();
   }, [summaryNonce]);
 
-  // Move focus queued by an add or a clear once the new element exists.
+  // Move focus queued by an add, a clear or an error link once the element exists and is visible.
+  // An element that cannot take focus (the size counter) is scrolled to instead.
   useEffect(() => {
     if (!pendingFocus.current) return;
-    document.getElementById(pendingFocus.current)?.focus();
+    const el = document.getElementById(pendingFocus.current);
+    el?.focus();
+    if (el && document.activeElement !== el) el.scrollIntoView?.({ block: "center" });
     pendingFocus.current = null;
   });
+
+  // Open or close one section or row (the <details> toggle event).
+  function setOpen(id: string, open: boolean) {
+    setClosed((prev) => {
+      if (open !== prev.has(id)) return prev;
+      const next = new Set(prev);
+      if (open) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  // Open every given section and row; always a new set, so the focus effect runs after it.
+  function openAll(ids: string[]) {
+    setClosed((prev) => {
+      const next = new Set(prev);
+      ids.forEach((id) => next.delete(id));
+      return next;
+    });
+  }
 
   // Every field change goes through here, as an updater on the latest draft: the sample badge goes
   // away and the saved line is stale.
@@ -346,7 +460,9 @@ export function ProfileForm() {
   }
 
   function loadSample() {
-    setDraft(toDraft(SAMPLE_PROFILE));
+    const sample = toDraft(SAMPLE_PROFILE);
+    setDraft(sample);
+    setClosed(new Set(rowIds(sample)));
     setIsSample(true);
     setFromResume(false);
     setNotes([]);
@@ -359,11 +475,13 @@ export function ProfileForm() {
   // Replace the draft with a resume import, keeping the hours and weeks (a resume has neither).
   // Called by ResumeImport. Nothing is saved until "Save profile".
   function applyImport(result: ResumeImportResult) {
+    const imported = toDraft(result.profile);
     setDraft((prev) => ({
-      ...toDraft(result.profile),
+      ...imported,
       weeklyHours: prev.weeklyHours,
       timelineWeeks: prev.timelineWeeks,
     }));
+    setClosed(new Set(rowIds(imported)));
     setIsSample(false);
     setFromResume(true);
     setNotes(result.notes);
@@ -377,6 +495,7 @@ export function ProfileForm() {
 
   function startBlank() {
     setDraft(BLANK);
+    setClosed(new Set());
     setAttempted(false);
     setStarted(true);
   }
@@ -396,10 +515,13 @@ export function ProfileForm() {
     }));
   }
 
-  // Validate, then save; on errors nothing is saved and the summary takes focus.
+  // Validate, then save; on errors nothing is saved, every section and row with an error opens,
+  // and the summary takes focus.
   function save() {
     setAttempted(true);
-    if (Object.keys(validateProfile(toProfile(draft)).errors).length > 0) {
+    const paths = Object.keys(validateProfile(toProfile(draft)).errors);
+    if (paths.length > 0) {
+      openAll(paths.flatMap((p) => containersFor(p, draft)));
       setSummaryNonce((c) => c + 1);
       return;
     }
@@ -497,7 +619,16 @@ export function ProfileForm() {
             <ul className="mt-2 list-disc pl-5 text-small">
               {summary.map((item) => (
                 <li key={item.path}>
-                  <a href={item.href} className="underline underline-offset-4">
+                  <a
+                    href={item.href}
+                    className="underline underline-offset-4"
+                    onClick={(e) => {
+                      // The field may sit in a collapsed section or row: open it, then focus it.
+                      e.preventDefault();
+                      pendingFocus.current = fieldId(item.path, draft);
+                      openAll(containersFor(item.path, draft));
+                    }}
+                  >
                     {item.message}
                   </a>
                 </li>
@@ -544,34 +675,71 @@ export function ProfileForm() {
           </div>
         )}
 
-        <Field
-          id="education"
-          label="Education"
-          rows={3}
-          value={draft.education}
-          onChange={(v) => setField({ education: v })}
-          error={errors.education}
-          max={EDUCATION_MAX}
-          help={`Optional, one degree or program per line (up to ${EDUCATION_MAX} characters).`}
-        />
-        <Field
-          id="skills"
-          label="Skills"
-          rows={5}
-          value={draft.skills}
-          onChange={(v) => setField({ skills: v })}
-          error={errors.skills}
-          help={`One per line (up to ${MAX_SKILLS}).`}
-        />
-        <Field
-          id="coursework"
-          label="Coursework"
-          rows={4}
-          value={draft.coursework}
-          onChange={(v) => setField({ coursework: v })}
-          error={errors.coursework}
-          help={`One per line (up to ${MAX_COURSEWORK}).`}
-        />
+        <p className="flex flex-wrap gap-x-4 gap-y-2">
+          <button type="button" className={textButton} onClick={() => setClosed(new Set())}>
+            Expand all
+          </button>
+          <button
+            type="button"
+            className={textButton}
+            onClick={() => setClosed(new Set([...SECTION_IDS, ...rowIds(draft)]))}
+          >
+            Collapse all
+          </button>
+        </p>
+
+        <Section
+          id="section-education"
+          title="Education"
+          open={!closed.has("section-education")}
+          onToggle={(o) => setOpen("section-education", o)}
+        >
+          <Field
+            id="education"
+            label="Education"
+            hideLabel
+            rows={3}
+            value={draft.education}
+            onChange={(v) => setField({ education: v })}
+            error={errors.education}
+            max={EDUCATION_MAX}
+            help={`Optional, one degree or program per line (up to ${EDUCATION_MAX} characters).`}
+          />
+        </Section>
+        <Section
+          id="section-skills"
+          title="Skills"
+          open={!closed.has("section-skills")}
+          onToggle={(o) => setOpen("section-skills", o)}
+        >
+          <Field
+            id="skills"
+            label="Skills"
+            hideLabel
+            rows={5}
+            value={draft.skills}
+            onChange={(v) => setField({ skills: v })}
+            error={errors.skills}
+            help={`One per line (up to ${MAX_SKILLS}).`}
+          />
+        </Section>
+        <Section
+          id="section-coursework"
+          title="Coursework"
+          open={!closed.has("section-coursework")}
+          onToggle={(o) => setOpen("section-coursework", o)}
+        >
+          <Field
+            id="coursework"
+            label="Coursework"
+            hideLabel
+            rows={4}
+            value={draft.coursework}
+            onChange={(v) => setField({ coursework: v })}
+            error={errors.coursework}
+            help={`One per line (up to ${MAX_COURSEWORK}).`}
+          />
+        </Section>
 
         <Group
           id="projects-group"
@@ -579,6 +747,8 @@ export function ProfileForm() {
           count={draft.projects.length}
           max={MAX_PROJECTS}
           error={errors.projects}
+          open={!closed.has("projects-group-section")}
+          onToggle={(o) => setOpen("projects-group-section", o)}
           addLabel="+ Add project"
           onAdd={() => {
             const key = nextKey++;
@@ -597,6 +767,9 @@ export function ProfileForm() {
                 key={p.key}
                 id={id}
                 name={`Project ${i + 1}`}
+                subtitle={p.name.trim()}
+                open={!closed.has(id)}
+                onToggle={(o) => setOpen(id, o)}
                 error={errors[path]}
                 onRemove={() => {
                   edit((d) => ({ ...d, projects: d.projects.filter((x) => x.key !== p.key) }));
@@ -638,6 +811,8 @@ export function ProfileForm() {
           count={draft.experience.length}
           max={MAX_EXPERIENCE}
           error={errors.experience}
+          open={!closed.has("experience-group-section")}
+          onToggle={(o) => setOpen("experience-group-section", o)}
           addLabel="+ Add experience"
           onAdd={() => {
             const key = nextKey++;
@@ -656,6 +831,9 @@ export function ProfileForm() {
                 key={e.key}
                 id={id}
                 name={`Experience ${i + 1}`}
+                subtitle={[e.role.trim(), e.organisation.trim()].filter(Boolean).join(", ")}
+                open={!closed.has(id)}
+                onToggle={(o) => setOpen(id, o)}
                 error={errors[path]}
                 onRemove={() => {
                   edit((d) => ({ ...d, experience: d.experience.filter((x) => x.key !== e.key) }));
@@ -690,6 +868,12 @@ export function ProfileForm() {
           })}
         </Group>
 
+        <Section
+          id="section-study"
+          title="Study availability"
+          open={!closed.has("section-study")}
+          onToggle={(o) => setOpen("section-study", o)}
+        >
         <div className="grid gap-4 sm:grid-cols-2">
           <Field
             id="weekly-hours"
@@ -712,6 +896,7 @@ export function ProfileForm() {
             help="Optional, 1 to 52."
           />
         </div>
+        </Section>
 
         <div className="flex flex-wrap items-center justify-end gap-3">
           {savedAt && !dirty && (

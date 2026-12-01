@@ -3,6 +3,7 @@ Finished work and releases, newest first; closed tickets are linked here. Open w
 
 ## 2026-12-01
 - [T-034 Remove demo mode](tickets/done/T-034-remove-demo-mode.md): demo mode, `demo_runs/` and the recorded examples removed (owner decision); `APP_MODE` is local or live, default live, which starts with nothing set up and keeps missing features off (503 `signin_unavailable` / `retrieval_unavailable`; `/api/health` reports `signin_enabled` and `models_enabled`). New release check: the deployed health shows both true. Merged in [#24](https://github.com/Oralino/gradpath-ai/pull/24).
+- [T-033 Profile row titles and collapsible sections](tickets/done/T-033-profile-collapsible-sections.md): row titles moved from a fieldset legend (drawn on the border) into a `<summary>` inside the box; every profile section and Project/Experience row is collapsible, with Expand all / Collapse all, and errors open the section that holds them. Merged in [#23](https://github.com/Oralino/gradpath-ai/pull/23).
 
 ## 2026-11-30
 - [T-032 PDF/DOCX resume upload & extraction](tickets/done/T-032-resume-upload-and-extraction.md): Added memory-only `POST /api/profile/extract-text` (2 MB cap, magic bytes, DOCX zip-bomb defense, 10-page PDF limit, `limits.EXTRACT` concurrency cap), multi-line Education (up to 500 chars), required `ExtractedProfile` schema fields, and verbatim multi-line Projects/Experience bullet extraction (`scrub_multiline()`). Tests: 1041 backend passed, 479 frontend passed.
