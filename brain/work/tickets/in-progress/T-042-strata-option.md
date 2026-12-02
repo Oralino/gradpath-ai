@@ -36,9 +36,12 @@ becomes "llama.cpp / Strata", with Strata's setup steps in its help.
 
 ## Changes
 - Branch: `feat/t-042-strata-option`
-- PR:
-- Files touched:
-- Commits (hash, message):
+- PR: [#33](https://github.com/Oralino/gradpath-ai/pull/33)
+- Files touched: `frontend/lib/localModels.ts`, `frontend/components/ProviderPicker.tsx`,
+  `frontend/components/ProviderPicker.test.tsx`, `frontend/components/RelayScreens.test.tsx`, `README.md`,
+  `brain/engineering/ARCHITECTURE.md`, `SECURITY.md`, `WALKTHROUGH.md`, `brain/work/TASKS.md`
+- Commits (hash, message): `72ef464` docs: open T-042 for the llama.cpp / Strata option (T-042);
+  `6c4be9a` feat: offer Strata through the llama.cpp option with cors_origins setup help (T-042)
 
 ## Verification
 - Manual (2026-12-01): the probe script and a browser `fetch` from the deployed page, results above.
