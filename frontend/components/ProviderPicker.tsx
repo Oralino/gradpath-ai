@@ -59,21 +59,23 @@ const PRIVACY =
 
 const HINT: Record<LocalServer, string> = {
   ollama: "Ollama's address on this computer. Default http://localhost:11434.",
-  llamacpp: "llama-server's address on this computer, ending in /v1. Default http://localhost:9931/v1.",
+  llamacpp:
+    "llama-server's or Strata's address on this computer, ending in /v1. Default http://localhost:9931/v1; Strata's is usually http://localhost:8080/v1.",
   lmstudio:
     "LM Studio's address on this computer, ending in /v1. Use the port LM Studio prints when its server starts (often 1234 or 1235).",
 };
 const LOCAL_HINT = "Free. Runs on your machine; slower, quality depends on model.";
 const OPTION_LABEL: Record<LocalServer, string> = {
   ollama: "Ollama on this computer",
-  llamacpp: "llama.cpp on this computer",
+  llamacpp: "llama.cpp / Strata on this computer",
   lmstudio: "LM Studio on this computer",
 };
 // The "connected, no models" line per server.
 const NO_MODELS: Record<LocalServer, string> = {
   ollama:
     "Connected, but Ollama has no models installed. Install one (for example `ollama pull llama3.1:8b`), then Connect again.",
-  llamacpp: "Connected, but llama-server listed no model. Start it with -m and a model file, then Connect again.",
+  llamacpp:
+    "Connected, but the server listed no model. Start llama-server with -m and a model file, or start a model in Strata, then Connect again.",
   lmstudio: "Connected, but LM Studio has no models downloaded. Download one in LM Studio, then Connect again.",
 };
 
@@ -466,7 +468,7 @@ export function ProviderPicker({ mode, firstLine }: { mode: "live" | "local"; fi
                 <OctagonIcon size={16} />
                 <p>
                   Something answered at {shownNote.address}, but not like {name}. Check the address
-                  {server === "ollama" ? "" : `; ${name}'s ends in /v1`}.
+                  {server === "ollama" ? "" : "; it ends in /v1"}.
                 </p>
               </div>
             )}
@@ -577,6 +579,18 @@ export function ProviderPicker({ mode, firstLine }: { mode: "live" | "local"; fi
                       you visit use your model and read its replies.
                     </li>
                     <li>Then Connect, using the port llama-server prints when it starts.</li>
+                    <li className="space-y-1">
+                      <span className="block">
+                        Using Strata instead: start the model from Strata&apos;s terminal (<code className={CODE}>strata launch</code>
+                        ), not the desktop app, whose address refuses other websites. First add this site to the
+                        model&apos;s run config (<code className={CODE}>strata-&lt;model&gt;.json</code> in Strata&apos;s
+                        install folder):
+                      </span>
+                      <code className={`block ${CODE}`}>{`"cors_origins": ["${origin}"]`}</code>
+                      <span className="block">
+                        Then Connect with <code className={CODE}>http://localhost:8080/v1</code>.
+                      </span>
+                    </li>
                   </ol>
                 ) : (
                   <p>

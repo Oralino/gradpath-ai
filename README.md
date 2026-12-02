@@ -10,7 +10,7 @@ plan my preparation) through a LangGraph agentic workflow. Both share one retrie
 are measured with a labelled evaluation set.
 
 > Status: Milestones 0-8 are live on free tiers, along with Milestone 9's local-model provider
-> layer (Ollama and llama.cpp via browser relay), nonce-based CSP, PDF/DOCX resume upload, and
+> layer (Ollama and llama.cpp / Strata via browser relay), nonce-based CSP, PDF/DOCX resume upload, and
 > profiles that keep every project and role from your resume.
 > Demo mode has been removed (`APP_MODE` defaults to `live`). The milestone story is in
 > `brain/work/MILESTONES.md`.
@@ -21,7 +21,7 @@ are measured with a labelled evaluation set.
 - **No account, no key:** edit a profile (kept in your browser) and search the knowledge base
   live (the retrieval half of RAG, no model call).
 - **Live mode:** Sign in with GitHub (accounts at least 30 days old), then paste your own
-  Anthropic API key, or connect a model running on your computer (Ollama or llama.cpp), to run
+  Anthropic API key, or connect a model running on your computer (Ollama, llama.cpp or Strata), to run
   the real app. The key stays in the page's memory, travels over HTTPS
   with each request, and is never stored, logged or traced. A sign-in lasts one day.
 - **First visit after a quiet spell:** the free server sleeps after 15 idle minutes. The site shows
@@ -47,7 +47,7 @@ LangSmith tracing and evaluation · Next.js + Tailwind CSS · Docker · GitHub A
 ## Modes
 | Mode (`APP_MODE`) | Where | Model calls |
 |---|---|---|
-| `local` | Your machine | Claude through Claude Code on your own Claude plan, the Anthropic API with your key, or a model server on your PC (`LLM_PROVIDER=ollama`, `lmstudio` or `llamacpp`). No sign-in; the site's model picker also offers Ollama and llama.cpp in your browser |
+| `local` | Your machine | Claude through Claude Code on your own Claude plan, the Anthropic API with your key, or a model server on your PC (`LLM_PROVIDER=ollama`, `lmstudio` or `llamacpp`). No sign-in; the site's model picker also offers Ollama and llama.cpp / Strata in your browser |
 | `live` (the default) | The deployed site, any server | The visitor's own Anthropic key, per request, or the visitor's local model through their browser, after Sign in with GitHub |
 
 `APP_MODE` defaults to `live`, the safe choice for a server: it always keeps the sign-in gate and

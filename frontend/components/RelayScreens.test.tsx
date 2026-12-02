@@ -312,7 +312,7 @@ describe("the rest of the picker", () => {
     expect(calls(fn)).toContain("/api/jobs/analyze");
   });
 
-  test("Profile: live mode with no active provider shows Set up live mode offering Claude, Ollama, and llama.cpp", () => {
+  test("Profile: live mode with no active provider shows Set up live mode offering Claude, Ollama, and llama.cpp / Strata", () => {
     resetProviderForTests();
     routeFetch({});
     live(<ProfileForm />);
@@ -322,12 +322,12 @@ describe("the rest of the picker", () => {
     const dialog = screen.getByRole("dialog", { name: "Use live mode" });
     expect(within(dialog).getByRole("radio", { name: /Claude \(your API key\)/ })).toBeTruthy();
     expect(within(dialog).getByRole("radio", { name: /Ollama on this computer/ })).toBeTruthy();
-    expect(within(dialog).getByRole("radio", { name: /llama\.cpp on this computer/ })).toBeTruthy();
+    expect(within(dialog).getByRole("radio", { name: /llama\.cpp \/ Strata on this computer/ })).toBeTruthy();
   });
 
   test.each([
     ["ollama", "http://localhost:11434", "llama3.1:8b", "Ollama"],
-    ["llamacpp", "http://localhost:9931/v1", "qwen2.5-7b", "llama.cpp"],
+    ["llamacpp", "http://localhost:9931/v1", "qwen2.5-7b", "llama.cpp / Strata"],
   ] as const)(
     "Profile: %s extracts via POST /api/relay/runs (kind resume), fills the profile, clears the textarea, and never stores resume text",
     async (server, base, model, label) => {
