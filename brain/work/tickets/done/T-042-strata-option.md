@@ -3,8 +3,8 @@ Ticket for offering Strata (a local OpenAI-compatible engine) through the existi
 Index: `../../TASKS.md`; design notes: `../../../engineering/WALKTHROUGH.md`.
 
 - **Type:** feature
-- **Status:** in progress
-- **Opened:** 2026-12-01 · **Closed:**
+- **Status:** done
+- **Opened:** 2026-12-01 · **Closed:** 2026-12-05
 - **GitHub Issue:** none
 
 ## Summary
@@ -41,9 +41,13 @@ becomes "llama.cpp / Strata", with Strata's setup steps in its help.
   `frontend/components/ProviderPicker.test.tsx`, `frontend/components/RelayScreens.test.tsx`, `README.md`,
   `brain/engineering/ARCHITECTURE.md`, `SECURITY.md`, `WALKTHROUGH.md`, `brain/work/TASKS.md`
 - Commits (hash, message): `72ef464` docs: open T-042 for the llama.cpp / Strata option (T-042);
-  `6c4be9a` feat: offer Strata through the llama.cpp option with cors_origins setup help (T-042)
+  `6c4be9a` feat: offer Strata through the llama.cpp option with cors_origins setup help (T-042);
+  `0cbd558` docs: link T-042 to PR #33 (T-042); `b1670ac` merge of `main` (TASKS.md conflict with T-043)
+- Merged: `86d2e9f` (2026-12-05)
 
 ## Verification
 - Manual (2026-12-01): the probe script and a browser `fetch` from the deployed page, results above.
-- Frontend lint, typecheck, tests, build.
-- Owner: a full Ask run on the deployed site with Strata after merge.
+- Frontend lint, typecheck, tests, build. CI on PR #33: all checks passed (first frontend run hit the
+  T-043 flake and passed on re-run; after merging `main` with the T-043 fix: 483 frontend tests passed
+  locally and all 8 checks passed).
+- Still for the owner: a full Ask run on the deployed site with Strata.
