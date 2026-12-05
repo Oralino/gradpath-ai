@@ -1,6 +1,9 @@
 # DONE.md
 Finished work and releases, newest first; closed tickets are linked here. Open work is in `TASKS.md`.
 
+## 2026-12-05
+- [T-043 Flaky resume import replace-dialog tests](tickets/done/T-043-flaky-resume-import-test.md): `showModal()` opens the dialog before React renders the cleared resume box and the pending import, so two tests (relay and non-relay) sometimes read stale text or clicked "Replace" too early (about 1 run in 6). Each wait for the open dialog now also waits for the cleared box; test-only. Tests: 20/20 repeat runs, 483 frontend passed. Merged in [#34](https://github.com/Oralino/gradpath-ai/pull/34).
+
 ## 2026-12-01
 - [T-041 Corpus expansion to 50 documents & full-stack copy](tickets/done/T-041-corpus-expansion.md): approved and ingested 21 new sources (157 pages total, `1,700 -> 3,657` chunks across 50 indexed documents; new `frontend_engineering` collection; MDX comment stripping in `clean.py`), synced Qdrant Cloud (`3,657` points), updated user-facing copy from backend-only to full-stack (`frontend`, `NOT_COVERED`, `README.md`, `REQUIREMENTS.md`), and ran retrieval eval v1.4 (`Recall@5 0.956`, `MRR 0.972`, `75%` uncovered rejected). Opened in [#32](https://github.com/Oralino/gradpath-ai/pull/32).
 - [T-040 Injection regression tests](tickets/done/T-040-injection-regression-tests.md): after an audit found no HTML-injection or XXE hole, tests pin it: HTML/script payloads in a saved profile and in a resume import render only as text, and a DOCX external entity never pulls a server file into the text. Tests: 1032 backend passed, 483 frontend passed. Merged in [#31](https://github.com/Oralino/gradpath-ai/pull/31).
