@@ -366,17 +366,22 @@ describe("the rest of the picker", () => {
       () => {
         const d = document.querySelector("dialog[aria-labelledby=replace-title]") as HTMLDialogElement;
         expect(d.hasAttribute("open")).toBe(true);
+        // showModal() opens the dialog before React renders the cleared textarea and the pending
+        // import (one batch), so wait for that render too (T-043).
+        expect((screen.getByLabelText("Resume text") as HTMLTextAreaElement).value).toBe("");
         return d;
       },
       { timeout: 3000 },
     );
-    expect((screen.getByLabelText("Resume text") as HTMLTextAreaElement).value).toBe("");
     fireEvent.click(within(dialog).getByRole("button", { name: "Keep current" }));
     expect((screen.getByLabelText("Education") as HTMLInputElement).value).toBe("My unsaved degree");
 
     fireEvent.change(screen.getByLabelText("Resume text"), { target: { value: RESUME_TEXT } });
     fireEvent.click(screen.getByRole("button", { name: "Extract profile" }));
-    await waitFor(() => expect(dialog.hasAttribute("open")).toBe(true));
+    await waitFor(() => {
+      expect(dialog.hasAttribute("open")).toBe(true);
+      expect((screen.getByLabelText("Resume text") as HTMLTextAreaElement).value).toBe("");
+    });
     fireEvent.click(within(dialog).getByRole("button", { name: "Replace" }));
     expect((screen.getByLabelText("Education") as HTMLInputElement).value).toBe("BSc via relay");
   });
