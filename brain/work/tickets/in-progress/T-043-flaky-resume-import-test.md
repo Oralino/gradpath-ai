@@ -29,9 +29,10 @@ adding fixed sleeps or larger timeouts (still racy).
 - Branch: `fix/t-043-flaky-resume-test`
 - PR: none yet (owner decides)
 - Files touched: `frontend/components/RelayScreens.test.tsx`, `frontend/components/ResumeImport.test.tsx`
-- Commits (hash, message):
+- Commits (hash, message): `64272e9` test: wait for the render after showModal in resume import dialog tests (T-043)
 
 ## Verification
-- Both tests run together 20 times in a row:
+- Both tests run together 20 times in a row, 20/20 passed (2026-12-05):
   `npx vitest run components/RelayScreens.test.tsx components/ResumeImport.test.tsx -t "relay resume import|unsaved edits ask first"`
-- `npm run lint && npm run typecheck && npm test`
+- `npm run lint && npm run typecheck && npm test`: clean; 28 files, 483 tests passed.
+- CI on the PR still to confirm.
