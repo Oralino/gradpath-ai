@@ -5,6 +5,7 @@ Non-trivial work gets a ticket in `tickets/open/` (moved to `tickets/in-progress
 Milestones follow the spec's order, adjusted to the owner's decisions (`../product/REQUIREMENTS.md`).
 
 ## Current
+- [ ] [T-042](tickets/in-progress/T-042-strata-option.md): offer Strata through the llama.cpp option ("llama.cpp / Strata") with its `cors_origins` setup steps (owner, 2026-12-01).
 - [x] [T-043](tickets/done/T-043-flaky-resume-import-test.md): fix the flaky resume import replace-dialog tests (wait for React's render after `showModal()`; test-only; PR #34, 2026-12-05).
 - [x] [T-041](tickets/done/T-041-corpus-expansion.md): expand the knowledge base from 29 to 50 documents across six areas and update user-facing copy to full-stack (ingested 3,657 chunks, Qdrant Cloud synced, retrieval eval v1.4 Recall@5 0.956; owner, 2026-12-01).
 - [x] [T-040](tickets/done/T-040-injection-regression-tests.md): regression tests for HTML injection (profile, resume import) and DOCX XML entities (owner, 2026-12-01).

@@ -24,7 +24,7 @@ export const PICKER_SERVERS: readonly LocalServer[] = ["ollama", "llamacpp"];
 
 export const SERVER_NAMES: Record<LocalServer, string> = {
   ollama: "Ollama",
-  llamacpp: "llama.cpp",
+  llamacpp: "llama.cpp / Strata", // Strata answers the same OpenAI-style requests (T-042)
   lmstudio: "LM Studio",
 };
 export const DEFAULT_ADDRESS: Record<LocalServer, string> = {

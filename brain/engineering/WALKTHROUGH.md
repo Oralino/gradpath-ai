@@ -113,6 +113,16 @@ routing quality are measured, not assumed.
   full path, so the page shows only the file name; and its CORS default is `*`, so the setup help
   insists on `--cors-origins`. Likely question: "why not just send `/no_think`?" It didn't stop
   LM Studio's model from reasoning; a server or template switch does.
+- **Strata through the llama.cpp option (T-042, owner decision 2026-12-01).** Strata is a local
+  engine with an OpenAI-compatible `/v1` API; it answers exactly what the llama.cpp client sends
+  (`chat_template_kwargs.enable_thinking=false`, `response_format` json_schema), so the option is
+  relabelled "llama.cpp / Strata" instead of adding a server type that would copy the client.
+  Gotcha: the Strata desktop app's model address refuses `POST`s from other websites (403) unless
+  Strata has an API key, so the help says to start the model with `strata launch` (port 8080) and
+  put the site in the model's run config, `"cors_origins": [...]`. Likely question: "why not let
+  visitors paste their Strata key?" That is key handling in the browser (an always-hard area) for
+  no gain: `cors_origins` limits the model to this site without a key. Strata reports no model
+  size, so Plan shows its "size not reported" note.
 - **What it is for:** a visitor on the deployed site uses their own local model (Ollama, LM Studio,
   or a model in the browser) while the workflow still runs on the server. The server can't call the
   visitor's `localhost`, so it turns each model call around: the call becomes a prompt the browser
