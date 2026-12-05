@@ -27,7 +27,7 @@ adding fixed sleeps or larger timeouts (still racy).
 
 ## Changes
 - Branch: `fix/t-043-flaky-resume-test`
-- PR: none yet (owner decides)
+- PR: https://github.com/Oralino/gradpath-ai/pull/34
 - Files touched: `frontend/components/RelayScreens.test.tsx`, `frontend/components/ResumeImport.test.tsx`
 - Commits (hash, message): `64272e9` test: wait for the render after showModal in resume import dialog tests (T-043)
 
