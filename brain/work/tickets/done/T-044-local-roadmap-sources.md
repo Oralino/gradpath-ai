@@ -3,8 +3,8 @@ The bug ticket for Plan runs on a visitor's local model (browser relay) whose ro
 no sources. Index: `../../TASKS.md`.
 
 - **Type:** bug
-- **Status:** in progress (fix on the branch; the owner's re-run on the deployed site is left)
-- **Opened:** 2026-12-05 · **Closed:**
+- **Status:** done
+- **Opened:** 2026-12-05 · **Closed:** 2026-12-05
 - **GitHub Issue:** none
 
 ## Summary
@@ -73,11 +73,11 @@ Rejected:
 
 ## Changes
 - Branch: `fix/t-044-local-roadmap-sources`
-- PR:
+- PR: [#37](https://github.com/Oralino/gradpath-ai/pull/37) (merged 2026-12-05, merge commit `aa5649a`)
 - Files touched: `backend/src/gradpath/providers/relay.py` (`require_every_property`, used in
   `with_structured_output`), `backend/tests/test_relay.py` (regression test), this ticket,
   `brain/work/TASKS.md`, `brain/engineering/WALKTHROUGH.md`.
-- Commits (hash, message):
+- Commits (hash, message): `27bbbbd` fix: require every schema field for local models so roadmap sources can't be skipped (T-044)
 
 ## Verification
 - `test_structured_output_marks_every_field_required_but_still_accepts_defaults`: the schema the
@@ -86,7 +86,10 @@ Rejected:
   those fields still validates with the defaults. It fails on `main` (the sent schema equalled
   `model_json_schema()`).
 - `uv run pytest -q`: 1034 passed, 1 skipped. `ruff check` and `ruff format --check` clean.
-- Left for the owner **(owner)**: after this is deployed, run Plan again on the deployed site
-  with the same model, posting and profile (two or three runs, since the failure was occasional) and
-  check that the roadmap items show sources. If they still don't, reopen with the run's relay
-  replies (the browser's network tab, `POST /api/relay/runs/{id}/replies`).
+- Deployed run, 2026-12-05 (after Render deployed `aa5649a`): Plan on the deployed site in live
+  mode with Ollama `qwen38-27b-64k:latest`, the sample posting and the sample profile finished
+  "Checked" (status `complete`, no revision). All 9 roadmap items cite sources (2-3 each); the only
+  notes are two minor ones about a Kafka and a React source the critic found off-topic (the same
+  two flagged in the local runs). One run, so an occasional failure can't be fully ruled out; if
+  it comes back, reopen with that run's relay replies (the browser's network tab,
+  `POST /api/relay/runs/{id}/replies`).
