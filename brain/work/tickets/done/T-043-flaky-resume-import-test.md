@@ -1,7 +1,7 @@
 # T-043: flaky resume import replace-dialog tests
 - **Type:** bug
-- **Status:** in progress
-- **Opened:** 2026-12-05 · **Closed:**
+- **Status:** done
+- **Opened:** 2026-12-05 · **Closed:** 2026-12-05
 - **GitHub Issue:** none
 
 ## Summary
@@ -29,10 +29,10 @@ adding fixed sleeps or larger timeouts (still racy).
 - Branch: `fix/t-043-flaky-resume-test`
 - PR: https://github.com/Oralino/gradpath-ai/pull/34
 - Files touched: `frontend/components/RelayScreens.test.tsx`, `frontend/components/ResumeImport.test.tsx`
-- Commits (hash, message): `64272e9` test: wait for the render after showModal in resume import dialog tests (T-043)
+- Commits (hash, message): `64272e9` test: wait for the render after showModal in resume import dialog tests (T-043); `e8a4eb8` docs: record T-043 commit and verification (T-043)
 
 ## Verification
 - Both tests run together 20 times in a row, 20/20 passed (2026-12-05):
   `npx vitest run components/RelayScreens.test.tsx components/ResumeImport.test.tsx -t "relay resume import|unsaved edits ask first"`
 - `npm run lint && npm run typecheck && npm test`: clean; 28 files, 483 tests passed.
-- CI on the PR still to confirm.
+- CI on PR #34: all 8 checks passed; merged as `a9f0d65`.
