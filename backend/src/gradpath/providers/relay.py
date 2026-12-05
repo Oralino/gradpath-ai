@@ -241,6 +241,29 @@ def parse_json_reply[T: BaseModel](text: str, schema: type[T]) -> T:
     return schema.model_validate(json.loads(body[start : end + 1]))
 
 
+def require_every_property(schema: dict[str, Any]) -> dict[str, Any]:
+    """A copy of a JSON schema where every object lists all its properties as required.
+
+    Sent to the browser by `BrowserRelayChatModel.with_structured_output`. Local servers turn the
+    schema into a grammar (Ollama `format`, llama.cpp `response_format`) that writes required
+    properties first and lets optional ones be skipped, so a field with a default (a roadmap
+    item's `resource_chunk_ids`) came last and could be left out (T-044). Required, it is always
+    written (an empty list is still allowed); replies are still validated against the real model.
+    """
+
+    def walk(node: Any) -> Any:
+        if isinstance(node, dict):
+            out = {k: walk(v) for k, v in node.items()}
+            if out.get("type") == "object" and isinstance(out.get("properties"), dict):
+                out["required"] = list(out["properties"])
+            return out
+        if isinstance(node, list):
+            return [walk(v) for v in node]
+        return node
+
+    return walk(schema)
+
+
 def to_relay_messages(messages: list[BaseMessage]) -> list[RelayMessage]:
     """LangChain messages as role/content pairs. Only system, human and AI text is relayed: our
     chains use nothing else, and tool calls can't run in the browser."""
@@ -289,10 +312,11 @@ class BrowserRelayChatModel(BaseChatModel):
         self, schema: type[BaseModel], *, include_raw: bool = False, **kwargs: Any
     ) -> Runnable:
         """A runnable returning a validated `schema` instance (Pydantic schemas only, as every
-        caller in the app uses). `include_raw` is not supported."""
+        caller in the app uses). `include_raw` is not supported. The schema sent has every
+        property required (`require_every_property`, T-044)."""
         if include_raw or not (isinstance(schema, type) and issubclass(schema, BaseModel)):
             raise ValueError("the relay supports Pydantic schemas without include_raw only")
-        json_schema = schema.model_json_schema()
+        json_schema = require_every_property(schema.model_json_schema())
 
         def run(value: LanguageModelInput) -> BaseModel:
             messages = to_relay_messages(self._convert_input(value).to_messages())
