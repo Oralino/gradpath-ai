@@ -120,7 +120,8 @@ llama-server names a model by its file's full path, so the page shows only the f
 (Render can't reach their `localhost`), so the browser
 answers the run's model calls. `get_chat_model(tier, relay=channel)` returns a
 `BrowserRelayChatModel` (`providers/relay.py`); its `invoke` puts the prompt (OpenAI-style
-messages, the tier, and for structured steps the JSON schema) in the run's `RelayChannel` and the
+messages, the tier, and for structured steps the JSON schema with every field marked required,
+T-044) in the run's `RelayChannel` and the
 worker thread waits for the reply. Every relay request is a background run
 (`POST /api/relay/runs`, kinds `ask`, `job`, `plan`, `resume`; T-031) in its own `RunStore` (2 slots, one per
 user); the browser polls `GET /api/relay/runs/{id}` about once a second for progress and waiting

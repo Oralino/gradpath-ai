@@ -4,6 +4,7 @@ A "browser" here is a thread that polls the channel and answers its prompts, as 
 Timeouts are real but tiny, so a hung wait would fail the test instead of hanging it.
 """
 
+import json
 import threading
 import time
 from collections.abc import Callable
@@ -254,7 +255,38 @@ def test_structured_output_sends_the_schema_and_validates():
     with Browser(ch, lambda p: '{"name": "SQL", "required": true}') as browser:
         skill = with_structure(get_chat_model("fast", relay=ch), Skill).invoke("extract")
     assert skill == Skill(name="SQL", required=True)
-    assert browser.seen[0].json_schema == Skill.model_json_schema()
+    assert browser.seen[0].json_schema == Skill.model_json_schema()  # all fields already required
+
+
+def test_structured_output_marks_every_field_required_but_still_accepts_defaults():
+    """T-044: Ollama and llama.cpp grammars put optional fields last and let the model skip
+    them, so a local model left out every roadmap item's `resource_chunk_ids`. The schema sent to
+    the browser requires every field (nested models too); validation keeps the real defaults."""
+    from gradpath.workflows.roadmap import RoadmapReply
+
+    item = {
+        "order": 1,
+        "topic": "SQL",
+        "requirement_ids": ["r-1"],
+        "why_it_matters": "w",
+        "objective": "o",
+        "exercise": "e",
+        "completion_criteria": "c",
+        "effort_hours_estimate": 2,
+    }  # no resource_chunk_ids or depends_on: what the grammar used to allow
+    ch = channel()
+    with Browser(ch, lambda p: json.dumps({"items": [item]})) as browser:
+        reply = with_structure(get_chat_model("smart", relay=ch), RoadmapReply).invoke("plan")
+    sent = browser.seen[0].json_schema
+    draft = sent["$defs"]["DraftItem"]
+    assert set(draft["required"]) == set(draft["properties"])
+    assert {"resource_chunk_ids", "depends_on"} <= set(draft["required"])
+    assert sent["required"] == ["items"]
+    assert (
+        "resource_chunk_ids"
+        not in RoadmapReply.model_json_schema()["$defs"]["DraftItem"]["required"]
+    )  # the model class itself is unchanged
+    assert reply.items[0].resource_chunk_ids == []  # a reply without them still validates
 
 
 def test_structured_output_retries_once_then_succeeds():

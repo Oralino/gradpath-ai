@@ -143,6 +143,15 @@ routing quality are measured, not assumed.
   tab), and a run deadline. Otherwise one closed tab could hold a server thread for good.
 - **Decision: a separate run store and slot.** Two relay runs on the server and one per user, apart
   from the Claude run slot: a slow model on someone's laptop must never block a Claude run.
+- **Decision: every schema field required for local models (T-044).** Local servers turn the
+  JSON schema into a grammar that writes required fields first and lets optional ones be skipped.
+  A field with a default (a roadmap item's `resource_chunk_ids`) therefore came last and could be
+  left out, and a plan on Ollama showed no sources at all. `require_every_property` sends a copy of
+  the schema with every field required, while replies are still validated against the real model
+  (defaults intact). Rejected: removing the defaults from the models, which would change the
+  Claude path too. Likely question: "did that prove the cause?" No: the failure was occasional
+  and didn't recur in local test runs. The grammar order was confirmed from the logged replies,
+  and the fix removes that route.
 - **Gotcha found by the real run:** the first stand-in browser ran the model inside its poll loop,
   so it went quiet for the whole 133 s generation and the server stopped the run as a closed tab.
   The page must keep polling while its model works (a timer apart from the model call).
