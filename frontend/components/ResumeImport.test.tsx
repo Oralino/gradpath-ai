@@ -177,6 +177,9 @@ describe("fill from a resume", () => {
     const dialog = await waitFor(() => {
       const d = document.querySelector("dialog[aria-labelledby=replace-title]") as HTMLDialogElement;
       expect(d.hasAttribute("open")).toBe(true);
+      // showModal() opens the dialog before React renders the cleared textarea and the pending
+      // import (one batch), so wait for that render too (T-043).
+      expect((screen.getByLabelText("Resume text") as HTMLTextAreaElement).value).toBe("");
       return d;
     });
     expect(within(dialog).getByText("Replace your current profile with the one from your resume?")).toBeTruthy();
@@ -185,7 +188,10 @@ describe("fill from a resume", () => {
 
     paste(RESUME);
     click("Extract profile");
-    await waitFor(() => expect(dialog.hasAttribute("open")).toBe(true));
+    await waitFor(() => {
+      expect(dialog.hasAttribute("open")).toBe(true);
+      expect((screen.getByLabelText("Resume text") as HTMLTextAreaElement).value).toBe("");
+    });
     await act(async () => {
       fireEvent.click(within(dialog).getByRole("button", { name: "Replace" }));
     });
